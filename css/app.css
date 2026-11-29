@@ -612,3 +612,57 @@ details[open] > .help-summary .help-dot { background: var(--sel); color: var(--s
 .dup-part .dup-marks { margin: 0; padding-left: 1.2em; list-style: disc; display: grid; gap: 2px; }
 .dup-actions { margin-top: 4px; }
 .dup-part .dup-marks li { display: list-item; background: none; padding: 0; border-radius: 0; font-weight: 400; }
+
+/* ---------- Warm & gemütlich ----------
+   Warmes Beige (hell) bzw. Espresso (dunkel), DM Serif Display für Titel und Rezeptnamen,
+   weiche Karten und ein kurzes, sanftes Hereingleiten beim Öffnen. Die Schrift liegt im Projekt (keine Google-Server). */
+@font-face { font-family: "DM Serif Display"; src: url("../fonts/dm-serif-display.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Serif Display"; src: url("../fonts/dm-serif-display-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+:root {
+  --serif: "DM Serif Display", Georgia, serif;
+  --bg: #f6efe4; --surface: #fffaf3; --fg: #2a211a; --muted: #85776a; --line: #e6dccd;
+  --chip: #ede3d4; --chip-fg: #2a211a; --tile-ph: #ede3d4;
+  --accent: #3b2f26; --link: #2a211a; --sel: #3b2f26; --sel-fg: #fffaf3; --star: #3b2f26; --danger: #2a211a;
+  --tint-base: #a47b5c;
+  --card-shadow: 0 12px 26px -16px rgba(70, 40, 15, .45);
+  --radius: 22px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17120e; --surface: #221b15; --fg: #f5ebdf; --muted: #ad9f8f; --line: #342a21;
+    --chip: #2c241d; --chip-fg: #f5ebdf; --tile-ph: #2c241d;
+    --accent: #5a4636; --link: #f5ebdf; --sel: #f5ebdf; --sel-fg: #17120e; --star: #f0c9a4; --danger: #f5ebdf;
+    --card-shadow: none;
+  }
+  :root[data-accent="grau"]:not([data-theme="light"]) { --tint-base: #c99a74; }
+}
+:root[data-theme="dark"] {
+  --bg: #17120e; --surface: #221b15; --fg: #f5ebdf; --muted: #ad9f8f; --line: #342a21;
+  --chip: #2c241d; --chip-fg: #f5ebdf; --tile-ph: #2c241d;
+  --accent: #5a4636; --link: #f5ebdf; --sel: #f5ebdf; --sel-fg: #17120e; --star: #f0c9a4; --danger: #f5ebdf;
+  --card-shadow: none;
+}
+:root[data-theme="dark"][data-accent="grau"] { --tint-base: #c99a74; }
+.title-wrap { flex-direction: column; align-items: flex-start; gap: 0; }
+.greet { font-size: 15px; color: var(--muted); letter-spacing: .01em; }
+.greet:empty { display: none; }
+.titlebar h1 { font-family: var(--serif); font-weight: 400; font-size: 42px; letter-spacing: -.01em; line-height: 1.05; }
+.tile-title { font-family: var(--serif); font-weight: 400; font-size: 19px; line-height: 1.15; }
+.dlg-head h2 { font-family: var(--serif); font-weight: 400; font-size: 25px; line-height: 1.12; }
+.detail h3, .ing-head h3 { font-family: var(--serif); font-weight: 400; font-size: 23px; }
+#start h2, .empty h2, .auth-box h2 { font-family: var(--serif); font-weight: 400; }
+.tile { border-radius: 22px; }
+.detail-img { border-radius: 22px; }
+.btn, .searchbar input, .sort select { border-color: transparent; }
+.btn:not(.btn-primary):not(.btn-quiet):not(.btn-danger-solid) { background: var(--chip); }
+.searchbar input, .sort select { background: var(--chip); }
+.notice, .import-choice, .import-tile { border-color: transparent; }
+@keyframes glide { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+body.intro #grid > .tile { animation: glide .55s cubic-bezier(.2, .7, .2, 1) both; }
+body.intro #grid > .tile:nth-child(2) { animation-delay: .05s; } body.intro #grid > .tile:nth-child(3) { animation-delay: .1s; }
+body.intro #grid > .tile:nth-child(4) { animation-delay: .15s; } body.intro #grid > .tile:nth-child(5) { animation-delay: .2s; }
+body.intro #grid > .tile:nth-child(6) { animation-delay: .25s; } body.intro #grid > .tile:nth-child(n+7) { animation-delay: .3s; }
+@media (prefers-reduced-motion: reduce) { body.intro #grid > .tile { animation: none; } }
+.titlebar .icon-only { background: var(--chip); border-radius: 50%; width: var(--touch); height: var(--touch); flex: none; }
+.titlebar { align-items: flex-end; }
+.titlebar-actions { align-items: center; padding-bottom: 4px; }

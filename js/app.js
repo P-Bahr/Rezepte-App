@@ -2102,6 +2102,10 @@
 
 
   // ---------- Start ----------
+  // Begrüßung nach Tageszeit und sanftes Hereingleiten der Karten beim Öffnen
+  { const hr = new Date().getHours(); const g = document.getElementById('greet');
+    if (g) g.textContent = hr < 5 ? 'Gute Nacht' : hr < 11 ? 'Guten Morgen' : hr < 14 ? 'Mahlzeit' : hr < 18 ? 'Schönen Nachmittag' : 'Guten Abend';
+    document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 1600); }
   restoreView();
   const q = $('#q');
   q.value = state.query;
