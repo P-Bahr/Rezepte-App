@@ -647,7 +647,7 @@ details[open] > .help-summary .help-dot { background: var(--sel); color: var(--s
 .greet { font-size: 15px; color: var(--muted); letter-spacing: .01em; }
 .greet:empty { display: none; }
 .titlebar h1 { font-family: var(--serif); font-weight: 400; font-size: 42px; letter-spacing: -.01em; line-height: 1.05; }
-.tile-title { font-family: var(--serif); font-weight: 400; font-size: 19px; line-height: 1.15; }
+.tile-title { font-family: var(--serif); font-weight: 400; font-size: 17.5px; line-height: 1.18; }
 .dlg-head h2 { font-family: var(--serif); font-weight: 400; font-size: 25px; line-height: 1.12; }
 .detail h3, .ing-head h3 { font-family: var(--serif); font-weight: 400; font-size: 23px; }
 #start h2, .empty h2, .auth-box h2 { font-family: var(--serif); font-weight: 400; }
