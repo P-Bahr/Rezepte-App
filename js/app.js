@@ -300,9 +300,10 @@
       if (scrollPos[f.key]) chips.scrollLeft = scrollPos[f.key];
     }
     box.append(ingredientRow(searchHits));
-    box.prepend(h('div', { class: 'facet-tools' }, h('button', {
-      type: 'button', class: 'btn-link', id: 'btnArrange', onclick: () => { arranging = !arranging; render(); }
-    }, arranging ? 'Fertig' : 'Reihenfolge ändern')));
+    // „Reihenfolge ändern“ steht in der Zeile über den Filtern (rechts), links daneben das KI-Guthaben
+    const tt = $('#topTools');
+    const oldArr = document.getElementById('btnArrange'); if (oldArr) oldArr.remove();
+    if (tt) tt.append(h('button', { type: 'button', class: 'btn-link', id: 'btnArrange', hidden: $('#filters').hidden, onclick: () => { arranging = !arranging; render(); } }, arranging ? 'Fertig' : 'Reihenfolge ändern'));
   }
 
   // ---------- Startassistent "Rezepte zusammentragen" ----------
@@ -2091,9 +2092,9 @@
   function showAiLeft(b) {
     let el = document.getElementById('aiLeft');
     // Fehlt der Platz (z. B. alte Startseite aus dem Zwischenspeicher), selbst anlegen
-    if (!el && $('#count')) {
+    if (!el && ($('#topTools') || $('#count'))) {
       el = h('button', { type: 'button', class: 'btn-link ai-left', id: 'aiLeft', hidden: true, onclick: () => { openSettings(); setTimeout(() => { const x = document.getElementById('aiBudget'); if (x) x.scrollIntoView({ block: 'start' }); }, 50); } });
-      $('#count').after(el);
+      if ($('#topTools')) $('#topTools').prepend(el); else $('#count').after(el);
     }
     const i = budgetInfo(b);
     if (!el) return;
@@ -2207,6 +2208,7 @@
   // Filter auf- und zuklappen; Zustand wird gemerkt (Handy: anfangs zu, iPad: offen)
   function setFiltersOpen(open) {
     $('#filters').hidden = !open;
+    { const b = document.getElementById('btnArrange'); if (b) b.hidden = !open; }
     $('#btnFilter').setAttribute('aria-expanded', open ? 'true' : 'false');
     $('#btnFilter').classList.toggle('open', open);
     try { localStorage.setItem('rezepte.filterOffen', open ? '1' : '0'); } catch (e) { /* egal */ }

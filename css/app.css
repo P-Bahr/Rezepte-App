@@ -678,3 +678,8 @@ body { font-size-adjust: none; }
 .budget-num .hint { font-size: 15px; font-weight: 400; }
 .budget-bar { height: 10px; border-radius: 5px; background: var(--chip); overflow: hidden; }
 .budget-bar > div { height: 100%; background: var(--accent); }
+
+/* Zeile über den Filtern: links KI-Guthaben, rechts „Reihenfolge ändern“; leer = unsichtbar */
+.top-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--touch); }
+.top-tools #btnArrange { margin-left: auto; }
+.top-tools:not(:has(> :not([hidden]))) { display: none; }
