@@ -127,5 +127,9 @@ ok(d.title === 'Overnight Oats' && d.titleReplaced && I.reviewHints({ ...d, impo
 for (const t of ['Frühstücksauflauf', 'Frühstück Bowl', 'Frühstücks-Wrap', 'Herzhaftes Frühstück'])
   ok(I.guessCourse(t, [], [], { title: t, ingredients: ['2 Eier'], steps: ['Backen.'] }) === 'Frühstück', '„Frühstück“ im Namen -> Frühstück: ' + t);
 ok(I.withGuesses({ title: 'Frühstücksauflauf', course: 'Hauptgericht', ingredients: ['2 Eier'], steps: ['Backen.'] }).course === 'Frühstück', 'Auch wenn die Seite „Hauptgericht“ sagt');
+ok(JSON.stringify(I.aiUnsure(['1 Galiamelone'], '1 reife Melone')) === '["Galiamelone"]', 'Sorte von der KI dazuerfunden („Galia“ steht nirgends): Hinweis bleibt');
+for (const t of ['1 Galia Melone, 200 g Joghurt', '1 Galia-Melone 200g joghurt', '1 Melone (Galia) und 200 g Joghurt'])
+  ok(!I.aiUnsure(['1 Galiamelone', '200 g Joghurt'], t).length, 'Zusammengesetzte Zutat nicht fälschlich markiert: ' + t);
+ok(JSON.stringify(I.aiUnsure(['1 Galiamelone', '200 g Joghurt', '1 Pck. Vanillezucker'], '1 Galia Melone, 200 g Joghurt')) === '["Vanillezucker"]', 'Wirklich fehlende Zutat wird weiter markiert');
 console.log(fail ? fail + ' Fehler' : 'Emoji-Prüfung ok');
 process.exit(fail ? 1 : 0);

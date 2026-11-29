@@ -1189,13 +1189,20 @@
   const flat = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ');
   function aiUnsure(ingredients, text) {
     const src = ' ' + flat(socialText(text)) + ' ';
+    const srcJoined = src.replace(/ /g, '');
+    const srcWords = src.trim().split(' ');
+    // Beide Teile eines zusammengesetzten Worts stehen irgendwo im Text („Melone (Galia)“ → Galiamelone)
+    const has = part => srcWords.some(sw => sw === part || (part.length >= 4 && sw.startsWith(part.slice(0, Math.max(4, part.length - 2)))));
+    const bothParts = w => { for (let i = 3; i <= w.length - 4; i++) if (has(w.slice(0, i)) && has(w.slice(i))) return true; return false; };
     const out = [];
     for (const l of ingredients) {
       const p = Sc.parseIngredient(l);
       const words = flat((p.name || l).replace(/\([^)]*\)/g, ' ').split(',')[0]).split(' ').filter(w => w.length >= 3 && !/^(und|oder|mit|von|der|die|das|ein|eine|etwas|frisch|frische|frischer|gehackt|gerieben|klein|grosse?|kleine?|weich|weiche|kalt|kalte|warm|warme|zimmerwarm|optional)$/.test(w));
       if (!words.length) continue;
       // Wortanfang genügt (Mehrzahl, Endungen, "Ei" / "Eier"): mindestens ein Wort muss im Text stehen
-      const found = words.some(w => src.includes(' ' + w.slice(0, Math.max(3, Math.min(w.length - 1, 6)))) || src.includes(w.slice(0, Math.max(4, w.length - 2))));
+      // Zusammengesetzte Wörter: im Text getrennt („Galia Melone“, „Galia-Melone“) oder nur der Hauptteil („Melone“)
+      const found = words.some(w => src.includes(' ' + w.slice(0, Math.max(3, Math.min(w.length - 1, 6)))) || src.includes(w.slice(0, Math.max(4, w.length - 2)))
+        || srcJoined.includes(w.slice(0, Math.max(4, w.length - 2))) || bothParts(w));
       if (!found) out.push(noun(p.name || l) || l);
     }
     return out;
