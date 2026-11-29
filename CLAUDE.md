@@ -5,6 +5,8 @@
 - Vor größeren Änderungen fragen. Nur bauen, was gewünscht ist; eigene Ideen vorher vorschlagen.
 - Funktion vor Aussehen. Touch-Flächen mindestens 44 pt, Text 17 pt.
 - Aussehen ändern: immer Vorher/Nachher-Bilder vom gleichen Bildschirm nebeneinander zeigen und auf „Go“ warten.
+- Neue Design-Ideen: ZUERST schnelle Entwurfsbilder zeigen, erst nach „Go“ wirklich in die App einbauen (keine Arbeit in Ungewolltes stecken).
+- Design soll möglichst vielen gefallen, nicht nur der Nutzerin (ihr Partner gibt auch Rückmeldung).
 - Rot-Grün-Schwäche: kein Grün/Orange/Gelb als Unterscheidungsfarbe.
 - Vor jedem Commit: `./tools/alle-tests.sh <scratchpad>` muss „ALLE TESTS OK“ melden, dann `./tools/neue-version.sh`.
 
