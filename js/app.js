@@ -317,12 +317,15 @@
     if (!group) { closeDialog(); return; }
     const rec = D.recommend(group);
     const diff = D.differences(rec.ranked.map(x => x.r)); // Reihenfolge wie die Karten
+    const others = keep => group.filter(x => x.id !== keep.id);
     const card = ({ r, q }) => {
       const best = r.id === rec.best.id;
-      const facts = [q.nIng + ' Zutaten' + (q.nIng && q.withAmount === q.nIng ? ' (alle mit Menge)' : q.nIng ? ' (' + (q.nIng - q.withAmount) + ' ohne Menge)' : ''),
-        q.nSteps + (q.nSteps === 1 ? ' Schritt' : ' Schritte'), q.f.photo ? 'Foto' : 'kein Foto', r.totalTime ? 'Zeit: ' + window.RecipeTime.label(r) : ''].filter(Boolean).join(' · ');
+      const facts = [q.nIng + ' Zutaten', q.nSteps + (q.nSteps === 1 ? ' Schritt' : ' Schritte'), q.f.photo ? 'mit Foto' : 'ohne Foto', r.totalTime ? window.RecipeTime.label(r) : ''].filter(Boolean).join(' · ');
       const d = diff.per.get(r.id) || { marks: [] };
       const ov = d.oven && [d.oven.temp, d.oven.time].filter(Boolean).join(', ');
+      const only = d.marks.filter(m => m.kind === 'only'), amount = d.marks.filter(m => m.kind === 'amount');
+      const part = (label, list, kind) => list.length ? h('div', { class: 'dup-part' }, h('span', { class: 'dup-part-label', text: label }),
+        h('ul', { class: 'dup-marks' }, list.map(m => h('li', { class: 'dup-' + kind, text: m.line })))) : null;
       return h('div', { class: 'dup-card' + (best ? ' dup-best' : ''), 'data-id': r.id },
         imageBox('dup-img', r),
         h('div', { class: 'dup-text' },
@@ -331,38 +334,38 @@
           h('span', { class: 'dup-facts', text: facts }),
           best ? h('span', { class: 'dup-why', text: 'Warum: ' + rec.reasons.join(', ') }) : null),
         h('div', { class: 'dup-body' },
-          d.marks.length ? h('ul', { class: 'dup-marks' }, d.marks.map(m => h('li', { class: 'dup-' + m.kind },
-            h('span', { class: 'dup-sign', 'aria-label': m.kind === 'only' ? 'nur hier' : 'andere Menge', text: m.kind === 'only' ? '+' : '≠' }), m.line)))
-            : h('span', { class: 'dup-facts', text: 'Keine eigenen Zutaten' }),
+          part('Nur in diesem Rezept:', only, 'only'),
+          part('Andere Menge als in den anderen:', amount, 'amount'),
+          !only.length && !amount.length ? h('span', { class: 'dup-facts', text: 'Keine Zutaten, die die anderen nicht auch haben.' }) : null,
           ov ? h('span', { class: 'dup-oven', text: 'Ofen: ' + ov }) : (d.oven ? h('span', { class: 'dup-oven', text: 'Ofen: keine Angabe' }) : null),
-          h('button', { type: 'button', class: 'btn', onclick: () => openDetail(r.id) }, 'Ansehen')));
+          h('div', { class: 'pick-actions dup-actions' },
+            h('button', { type: 'button', class: 'btn' + (best ? ' btn-primary' : ''), 'data-keep': r.id, onclick: () => ask(r) }, 'Dieses behalten'),
+            h('button', { type: 'button', class: 'btn', onclick: () => openDetail(r.id) }, 'Ansehen'))));
     };
     const foot = h('div', { class: 'dlg-foot' });
     const normal = () => {
       foot.textContent = '';
-      foot.append(
-        h('button', { type: 'button', class: 'btn', id: 'dupKeepAll', onclick: () => {
-          try { Store.setDupOk(group.map(x => x.id)); toast('Alle behalten – kein Hinweis mehr'); closeDialog(); } catch (e) { toast(e.message); }
-        } }, 'Alle behalten'),
-        h('button', { type: 'button', class: 'btn btn-primary', id: 'dupKeepBest', onclick: ask }, 'Nur Empfehlung'));
+      foot.append(h('button', { type: 'button', class: 'btn', id: 'dupKeepAll', onclick: () => {
+        try { Store.setDupOk(group.map(x => x.id)); toast('Alle behalten – kein Hinweis mehr'); closeDialog(); } catch (e) { toast(e.message); }
+      } }, 'Alle behalten'));
     };
-    const ask = () => {
+    const ask = keep => {
       foot.textContent = '';
-      const others = group.filter(x => x.id !== rec.best.id);
+      const del = others(keep);
       foot.append(h('div', { class: 'confirm' },
-        h('p', { text: (others.length === 1 ? '1 anderes Rezept' : others.length + ' andere Rezepte') + ' löschen und „' + rec.best.title + '“ behalten?' }),
+        h('p', { text: '„' + keep.title + '“ behalten und ' + (del.length === 1 ? 'das andere Rezept' : 'die ' + del.length + ' anderen') + ' löschen?' }),
         h('button', { type: 'button', class: 'btn', onclick: normal }, 'Abbrechen'),
         h('button', { type: 'button', class: 'btn btn-danger-solid', id: 'dupConfirm', onclick: () => {
-          try { others.forEach(x => Store.deleteRecipe(x.id)); toast(others.length === 1 ? '1 Rezept gelöscht' : others.length + ' Rezepte gelöscht'); openDetail(rec.best.id); }
+          try { del.forEach(x => Store.deleteRecipe(x.id)); toast(del.length === 1 ? '1 Rezept gelöscht' : del.length + ' Rezepte gelöscht'); openDetail(keep.id); }
           catch (e) { toast(e.message); }
         } }, 'Ja, löschen')));
     };
     normal();
     showDialog('dupes', h('div', { style: 'display:contents' },
-      head('Gleiches Gericht, ' + group.length + '-mal', closeDialog),
+      head('„' + rec.best.title + '“ ist ' + group.length + '-mal da', closeDialog),
       h('div', { class: 'dlg-scroll' },
-        diff.common.length ? h('p', { class: 'dup-common' }, h('b', { text: 'In allen: ' }), diff.common.join(', ')) : null,
-        h('p', { class: 'hint' }, h('b', { class: 'dup-key', text: '+' }), ' nur in diesem Rezept · ', h('b', { class: 'dup-key', text: '≠' }), ' andere Menge. Empfohlen wird das vollständigste Rezept; Favoriten zählen besonders.'),
+        h('p', { class: 'dup-intro', text: 'Tipp bei dem Rezept, das bleiben soll, auf „Dieses behalten“ – die anderen werden gelöscht. Oder unten „Alle behalten“.' }),
+        diff.common.length ? h('p', { class: 'dup-common' }, h('b', { text: 'In allen gleich: ' }), diff.common.join(', ')) : null,
         h('div', { class: 'dup-list' }, rec.ranked.map(card))),
       foot));
   }

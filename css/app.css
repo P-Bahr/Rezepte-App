@@ -604,3 +604,11 @@ details[open] > .help-summary .help-dot { background: var(--sel); color: var(--s
 .swatch[data-color="beere"] .swatch-dot { background: #a3315f; } .swatch[data-color="petrol"] .swatch-dot { background: #177a84; }
 .swatch[aria-pressed="true"] { color: var(--fg); font-weight: 700; }
 .swatch[aria-pressed="true"] .swatch-dot { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--fg); }
+
+/* Mehrfach gespeichert: Unterschiede in Worten */
+.dup-intro { margin: 0 0 4px; }
+.dup-part { display: grid; gap: 4px; }
+.dup-part-label { font-size: 15px; font-weight: 600; color: var(--muted); }
+.dup-part .dup-marks { margin: 0; padding-left: 1.2em; list-style: disc; display: grid; gap: 2px; }
+.dup-actions { margin-top: 4px; }
+.dup-part .dup-marks li { display: list-item; background: none; padding: 0; border-radius: 0; font-weight: 400; }

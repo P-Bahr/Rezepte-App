@@ -185,7 +185,7 @@ const OUT = process.argv[2] || '.';
     await p.waitForTimeout(200);
     assert(await p.locator('#dupNotice').count() === 1, 'Mehrfach: neue Variante -> Hinweis wieder da');
     await p.click('#dupNotice .btn'); await p.waitForTimeout(300);
-    await p.click('#dupKeepBest'); await p.click('#dupConfirm'); await p.waitForTimeout(300);
+    await p.click('.dup-best [data-keep]'); await p.click('#dupConfirm'); await p.waitForTimeout(300);
     const left = await p.evaluate(ids => ids.filter(id => Store.recipe(id)), ids.slice(0, 3).concat(extra));
     assert(left.length === 1 && left[0] === ids[0], 'Mehrfach: „Nur Empfehlung behalten“ löscht die anderen ' + JSON.stringify(left));
     const focus = await p.evaluate(() => document.activeElement.tagName + (document.activeElement.className || ''));
