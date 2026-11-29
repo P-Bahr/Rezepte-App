@@ -335,7 +335,7 @@
           best ? h('span', { class: 'dup-why', text: 'Warum: ' + rec.reasons.join(', ') }) : null),
         h('div', { class: 'dup-body' },
           part('Nur in diesem Rezept:', only, 'only'),
-          part('Andere Menge als in den anderen:', amount, 'amount'),
+          part(group.length > 2 ? 'Andere Menge als in den anderen:' : 'Andere Menge als im anderen Rezept:', amount, 'amount'),
           !only.length && !amount.length ? h('span', { class: 'dup-facts', text: 'Keine Zutaten, die die anderen nicht auch haben.' }) : null,
           ov ? h('span', { class: 'dup-oven', text: 'Ofen: ' + ov }) : (d.oven ? h('span', { class: 'dup-oven', text: 'Ofen: keine Angabe' }) : null),
           h('div', { class: 'pick-actions dup-actions' },
