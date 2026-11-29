@@ -3,6 +3,8 @@
 ## Zusammenarbeit
 - Deutsch, einfache Worte, genaue Tipp-Anleitungen, keine Fachbegriffe. Kurz, aber über alles Wichtige informieren.
 - Vor größeren Änderungen fragen. Nur bauen, was gewünscht ist; eigene Ideen vorher vorschlagen.
+- Kurz fassen (aber verständlich). Lieber vorher Rückfragen stellen (Ziel, Umfang, Sonderfälle), statt loszulegen und später korrigieren zu müssen.
+- Rechtzeitig auffällig Bescheid geben, wann ein guter Zeitpunkt zum Komprimieren ist: Zeile mit 🟥 und **`/compact`**.
 - Funktion vor Aussehen. Touch-Flächen mindestens 44 pt, Text 17 pt.
 - Aussehen ändern: immer Vorher/Nachher-Bilder vom gleichen Bildschirm nebeneinander zeigen und auf „Go“ warten.
 - Neue Design-Ideen: ZUERST schnelle Entwurfsbilder zeigen, erst nach „Go“ wirklich in die App einbauen (keine Arbeit in Ungewolltes stecken).
