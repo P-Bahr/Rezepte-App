@@ -259,7 +259,7 @@ const ok = (c, m) => { if (!c) { fail++; console.log('FEHLER', m); } else consol
     + '<p>3. Streusel auf dem Teig verteilen.</p><p>4. 20 Minuten bei 180 °C backen.</p><p>Mit Familie und Freunden teilen</p><p>ÜBER UNS Willkommen bei …</p><p>Kürzliche Posts</p></body></html>';
   d = I.toDraft({ kind: 'page', ...fn.extract(plainPage, 'https://leckeregerichte.com/x') }).draft;
   ok(d.title === 'Streuseltaler', 'Name ohne „Besser als vom Bäcker“ und „unfassbar lecker“: ' + d.title);
-  ok(d.ingredients.length === 4 && d.ingredients.includes('250 g Zucker'), '„Fur die Streusel:“ ist eine Zwischenüberschrift, Zutaten danach bleiben: ' + d.ingredients.join(' | '));
+  ok(d.ingredients.length === 5 && d.ingredients.includes('250 g Zucker') && d.ingredients[2] === 'Für die Streusel:', '„Fur die Streusel:“ bleibt als Zwischenüberschrift („Für die Streusel:“), Zutaten danach bleiben: ' + d.ingredients.join(' | '));
   ok(d.steps.length === 4 && /backen/.test(d.steps[3]) && !d.steps.some(x => /Apfel|ÜBER UNS|Posts/i.test(x)), 'Werbung und Seitenende nicht in den Schritten: ' + JSON.stringify(d.steps));
   ok(d.course === 'Gebäck' && d.method === 'Backen' && !d.notes, 'Gebäck, Backen, keine Notizen wie „Skip to content“');
 
@@ -323,7 +323,7 @@ const ok = (c, m) => { if (!c) { fail++; console.log('FEHLER', m); } else consol
   // TikTok mit Emojis als Aufzählung, "Topping" ohne Doppelpunkt, "So geht’s" mit typografischem Apostroph, alles in einer Zeile
   d = I.toDraft({ kind: 'tiktok', url: 'u', text: 'Zimtschnecke zum Löffeln 🍥 Cremig, fest, fast wie Pudding, und das schon zum Frühstück. Rund 20 g Eiweiß 🤎 Zutaten (1 Portion) 🤎40 g Haferflocken 🤎150 ml Sojamilch 🤎1 TL Chiasamen 🤎1 Dattel 🤎1 ordentliche Prise Zimt  Topping 🤎Sojajoghurt 🤎1 TL Mandelmus mit Zimt vermischt So geht’s 1. Alle Zutaten glatt pürieren. (Außer die für das Topping) 2. Kurz ziehen lassen. 3. Joghurt darauf verteilen. 4.  Speicher dir das Rezept für dein nächstes Frühstück 📌' }).draft;
   ok(d.title === 'Zimtschnecke zum Löffeln' && d.servings === 1, 'TikTok mit 🤎-Aufzählung: Name und 1 Portion: ' + d.title);
-  ok(JSON.stringify(d.ingredients) === JSON.stringify(['40 g Haferflocken', '150 ml Sojamilch', '1 TL Chiasamen', '1 Dattel', '1 ordentliche Prise Zimt', 'Sojajoghurt', '1 TL Mandelmus mit Zimt vermischt']), 'TikTok mit 🤎-Aufzählung: Zutaten einzeln, „Topping“ ist Zwischenüberschrift: ' + d.ingredients.join(' | '));
+  ok(JSON.stringify(d.ingredients) === JSON.stringify(['40 g Haferflocken', '150 ml Sojamilch', '1 TL Chiasamen', '1 Dattel', '1 ordentliche Prise Zimt', 'Topping:', 'Sojajoghurt', '1 TL Mandelmus mit Zimt vermischt']), 'TikTok mit 🤎-Aufzählung: Zutaten einzeln, „Topping:“ bleibt als Zwischenüberschrift: ' + d.ingredients.join(' | '));
   ok(d.steps.length === 3 && /^Alle Zutaten/.test(d.steps[0]) && d.course === 'Frühstück' && d.mainIngredient === 'Haferflocken', 'TikTok: 3 Schritte (ohne Werbung, ohne „4.“), Frühstück aus dem Begleittext, Hauptzutat Haferflocken: ' + JSON.stringify(d.steps) + ' ' + d.course + ' ' + d.mainIngredient);
 
   // Rezeptart aus Zutaten und Schritten, wenn der Name nichts verrät

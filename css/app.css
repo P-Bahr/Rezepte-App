@@ -683,3 +683,8 @@ body { font-size-adjust: none; }
 .top-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--touch); }
 .top-tools #btnArrange { margin-left: auto; }
 .top-tools:not(:has(> :not([hidden]))) { display: none; }
+
+/* Zwischenüberschriften in der Zutatenliste („Für den Teig“) */
+.ing-heading { list-style: none; margin: 14px 0 0 -1.4em; font-weight: 700; font-size: 15px; color: var(--muted); }
+.ing-heading:first-child { margin-top: 0; }
+.ing-preview .ing-heading { margin-left: 0; }

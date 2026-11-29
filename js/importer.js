@@ -339,6 +339,7 @@
 
   const SPICE = /rosinen|sultaninen|korinthen|mandelblättchen|hagelzucker|zuckerstreusel|salz|pfeffer|paprikapulver|curry(?!wurst)|chilipulver|kurkuma|kreuzkümmel|kümmel|zimt|muskat|oregano|thymian|rosmarin|basilikum|majoran|chili|cayenne|knoblauchpulver|zwiebelpulver|lorbeer|nelke|piment|vanille|backpulver|natron|gewürz|ingwerpulver|koriander|hefe|zitronenschale|orangenschale|abrieb|puddingpulver|speisestärke/i;
   function guessMain(ingredients, title) {
+    ingredients = Sc.noHeadings(ingredients);
     let best = mainFromTitle(ingredients, title) || null, bestScore = best ? Infinity : -1;
     ingredients.forEach((line, i) => {
       const p = Sc.parseIngredient(Sc.normalizeIngredient(line));
@@ -466,7 +467,7 @@
     const hints = [];
     const minor = [];
     hints.minor = minor;
-    const ing = r.ingredients || [], st = r.steps || [];
+    const ing = Sc.noHeadings(r.ingredients), st = r.steps || [];
     if (info.titleReplaced) hints.push('Der Name war nur ein Werbespruch und wurde ersetzt – passt der neue Name?');
     if (info.titleMissing || /^Rezept vom Bildschirmfoto \d+$/.test(r.title || '')) hints.push('Kein Name erkannt – bitte einen Namen eintragen.');
     if (info.how === 'photo') hints.push('Vom Bildschirmfoto gelesen – vor allem die Mengen prüfen, die Texterkennung kann sich bei Zahlen vertun.');
@@ -486,7 +487,7 @@
     }
     if (noAmount.length) minor.push('Ohne Mengenangabe: ' + noAmount.slice(0, 6).join(', ') + (noAmount.length > 6 ? ' …' : '') + '.');
     if (odd.length) hints.push('Seltsame Zutatenzeile: „' + odd[0].slice(0, 60) + (odd[0].length > 60 ? '…' : '') + '“' + (odd.length > 1 ? ' (und ' + (odd.length - 1) + ' weitere)' : '') + '.');
-    if (dup.size) hints.push('Zutat doppelt: ' + [...dup].join(', ') + ' – vielleicht für Teig und Belag getrennt? Dann stimmt es.');
+    if (dup.size && !(r.ingredients || []).some(l => Sc.isHeading(l))) hints.push('Zutat doppelt: ' + [...dup].join(', ') + ' – vielleicht für Teig und Belag getrennt? Dann stimmt es.');
     if (info.unitsConverted) hints.push('Tassen/Unzen wurden in g bzw. ml umgerechnet – die Mengen sind ungefähr.');
     if (!st.length) hints.push('Keine Zubereitung gefunden.');
     else {
@@ -1032,8 +1033,9 @@
       // "(3 volle Bleche)" unter der Zutaten-Überschrift: Mengenhinweis, keine Zutat
       if (/^\([^()]{2,60}\)$/.test(l)) { other.push(l.replace(/^\(|\)$/g, '')); continue; }
       // Zwischenüberschrift bei den Zutaten ("Für die Streusel:", auch mit Tippfehler "Fur die …") -> weiter Zutaten
-      if (/^(für|fur|fuer|for|zum|zur)\s+(?:den|die|das|the)?\s*[\p{L} -]{2,30}:$/iu.test(l) && (mode === 'ing' || ingredients.length)) { mode = 'ing'; continue; }
-      if (/^(topping|toppings|deko|dekoration|garnitur|teig|boden|füllung|creme|soße|sauce|dressing|glasur|streusel|marinade|für das topping|für die soße|für den teig)\s*:?$/i.test(l) && (mode === 'ing' || ingredients.length)) { mode = 'ing'; continue; }
+      // Sie bleibt als eigene Zeile erhalten (z. B. „Für die Streusel:“), damit man weiß, was wohin gehört
+      if (/^(für|fur|fuer|for|zum|zur)\s+(?:den|die|das|the)?\s*[\p{L} -]{2,30}:$/iu.test(l) && (mode === 'ing' || ingredients.length)) { mode = 'ing'; ingredients.push(headingLine(l)); continue; }
+      if (/^(topping|toppings|deko|dekoration|garnitur|teig|boden|füllung|creme|soße|sauce|dressing|glasur|streusel|marinade|für das topping|für die soße|für den teig)\s*:?$/i.test(l) && (mode === 'ing' || ingredients.length)) { mode = 'ing'; ingredients.push(headingLine(l)); continue; }
       // Nummerierter Schritt nach einem Einschub -> wieder Zubereitung
       if (mode === 'other' && st.length && /^\d{1,2}[.)]\s/.test(l)) mode = 'step';
       const inlineHead = l.match(/^(zutaten|ingredients?|zubereitung|anleitung|so geht'?s)\s*:\s*(.+)$/i);
@@ -1129,6 +1131,7 @@
       if (kept) other[i] = kept; else other.splice(i, 1);
     }
     for (let i = st.length - 1; i >= 0; i--) if (isFluffLine(st[i])) st.splice(i, 1);
+    tidyHeadings(ingredients);
     const d = {
       title: title || 'Importiertes Rezept', titleReplaced: titleFromStory || undefined, ingredients, steps: splitSteps(st.map(tidyStep)).filter(x => /\p{L}{2}/u.test(x)).filter(x => x && !/^(anrichten|servieren)?[.!]*$/i.test(x) || /^(anrichten|servieren)/i.test(x)),
       notes: hint.ocr ? '' : cutNotes(other.join('\n'), 3000), // bei Fotos ist der Rest meist Begleittext
@@ -1181,6 +1184,20 @@
     if (src.kind === 'rk') return window.RecipeKeeper ? window.RecipeKeeper.toDraft(src.raw) : undefined; // undefined = noch nicht geladen
     return null;
   }
+  // ---------- Zwischenüberschriften in der Zutatenliste ----------
+  // „fur die streusel“ -> „Für die Streusel:“
+  function headingLine(l) {
+    let t = String(l || '').trim().replace(/\s*:?\s*$/, '').replace(/^(fur|fuer)\b/i, 'Für');
+    return t.charAt(0).toUpperCase() + t.slice(1) + ':';
+  }
+  // Überschriften ohne Zutaten darunter (am Ende oder direkt vor der nächsten) fallen weg; gibt es nur eine, auch
+  function tidyHeadings(list) {
+    for (let i = list.length - 1; i >= 0; i--) if (Sc.isHeading(list[i]) && (i === list.length - 1 || Sc.isHeading(list[i + 1]))) list.splice(i, 1);
+    const heads = list.filter(x => Sc.isHeading(x));
+    if (heads.length === 1 && Sc.isHeading(list[0])) list.splice(0, 1);
+    return list;
+  }
+
   // ---------- KI-Ergebnis -> Entwurf ----------
   // Die KI liefert Name, Zutaten, Schritte, Notizen, Portionen. Danach laufen die gewohnten Regeln
   // (Rezeptart, Zubereitung, Hauptzutat, Aufräumen, Umrechnen). Jede Zutat wird mit dem Originaltext
@@ -1195,7 +1212,7 @@
     const has = part => srcWords.some(sw => sw === part || (part.length >= 4 && sw.startsWith(part.slice(0, Math.max(4, part.length - 2)))));
     const bothParts = w => { for (let i = 3; i <= w.length - 4; i++) if (has(w.slice(0, i)) && has(w.slice(i))) return true; return false; };
     const out = [];
-    for (const l of ingredients) {
+    for (const l of Sc.noHeadings(ingredients)) {
       const p = Sc.parseIngredient(l);
       const words = flat((p.name || l).replace(/\([^)]*\)/g, ' ').split(',')[0]).split(' ').filter(w => w.length >= 3 && !/^(und|oder|mit|von|der|die|das|ein|eine|etwas|frisch|frische|frischer|gehackt|gerieben|klein|grosse?|kleine?|weich|weiche|kalt|kalte|warm|warme|zimmerwarm|optional)$/.test(w));
       if (!words.length) continue;
@@ -1210,7 +1227,7 @@
   function fromAiInner(ai, text, hint) {
     hint = hint || {};
     const list = x => (Array.isArray(x) ? x : []).map(y => clean(String(y || ''))).filter(Boolean);
-    const ingredients = list(ai.ingredients).map(l => Sc.normalizeIngredient(l));
+    const ingredients = tidyHeadings(list(ai.ingredients).map(l => Sc.isHeading(l) || (/^(für|zum|zur)\b/i.test(l) && !/\d/.test(l) && l.split(/\s+/).length <= 6) ? headingLine(l) : Sc.normalizeIngredient(l)));
     const d = {
       title: cleanTitle(clean(ai.title || '')) || 'Importiertes Rezept',
       ingredients,

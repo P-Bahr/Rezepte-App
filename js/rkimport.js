@@ -54,7 +54,8 @@
     const d = {
       title,
       // Zwischenüberschriften aus Recipe Keeper ("Für den Zitronenquark", "Dienen") sind keine Zutaten
-      ingredients: raw.ingredients.filter(l => !I.isSubheading(l)),
+      // Zwischenüberschriften behalten (als „Für den Teig:“)
+      ingredients: raw.ingredients.map(l => I.isSubheading(l) ? String(l).trim().replace(/\s*:?\s*$/, ':') : l),
       steps: I.cleanSteps(raw.directions),
       notes: raw.notes,
       servings: sv.servings, servingsUnit: sv.servingsUnit, formSize: sv.formSize, servingsGuessed: !raw.yield,

@@ -131,5 +131,16 @@ ok(JSON.stringify(I.aiUnsure(['1 Galiamelone'], '1 reife Melone')) === '["Galiam
 for (const t of ['1 Galia Melone, 200 g Joghurt', '1 Galia-Melone 200g joghurt', '1 Melone (Galia) und 200 g Joghurt'])
   ok(!I.aiUnsure(['1 Galiamelone', '200 g Joghurt'], t).length, 'Zusammengesetzte Zutat nicht fälschlich markiert: ' + t);
 ok(JSON.stringify(I.aiUnsure(['1 Galiamelone', '200 g Joghurt', '1 Pck. Vanillezucker'], '1 Galia Melone, 200 g Joghurt')) === '["Vanillezucker"]', 'Wirklich fehlende Zutat wird weiter markiert');
+// ---------- Zwischenüberschriften („Für den Teig:“) bleiben erhalten ----------
+{
+  const h1 = imp('Apfel-Streuselkuchen\nZutaten:\nFür den Teig:\n250 g Mehl\n125 g Butter\n1 Ei\nfur die Streusel:\n200 g Mehl\n150 g Butter\n1 TL Zimt\nZubereitung:\n1. Teig kneten.\n2. Streusel drauf und backen.');
+  eq(h1.ingredients, ['Für den Teig:', '250 g Mehl', '125 g Butter', '1 Ei', 'Für die Streusel:', '200 g Mehl', '150 g Butter', '1 TL Zimt'], 'Überschriften bleiben an ihrer Stelle (auch „fur“ -> „Für“)');
+  ok(!I.reviewHints({ ...h1, importInfo: h1 }).some(x => /doppelt/.test(x)), 'Mit Überschriften kein Hinweis „Zutat doppelt“');
+  eq(imp('Pfannkuchen\nZutaten:\nFür den Teig:\n250 g Mehl\n3 Eier\nZubereitung:\n1. Verrühren.').ingredients, ['250 g Mehl', '3 Eier'], 'Nur eine Überschrift ganz oben: überflüssig, fällt weg');
+  const a = I.fromAi({ isRecipe: true, title: 'Burger', servings: 2, servingsUnit: 'Personen', ingredients: ['Für das Patty:', '400 g Hackfleisch', '1 Ei', 'Für die Soße', '3 EL Mayo', 'Für die Deko:'], steps: ['Braten.'], notes: [] }, 'Burger Für das Patty: 400g Hackfleisch 1 Ei Für die Soße: 3 EL Mayo', {});
+  eq(a.ingredients, ['Für das Patty:', '400 g Hackfleisch', '1 Ei', 'Für die Soße:', '3 EL Mayo'], 'KI: Überschriften übernommen, leere am Ende weg');
+  ok(!a.aiUnsure, 'Überschriften gelten nicht als erfundene Zutat');
+  ok(window.RecipeScale.isHeading('Für die Streusel:') && !window.RecipeScale.isHeading('Salz und Pfeffer') && !window.RecipeScale.isHeading('Sauce: 200 ml'), 'Überschrift sicher erkannt');
+}
 console.log(fail ? fail + ' Fehler' : 'Emoji-Prüfung ok');
 process.exit(fail ? 1 : 0);

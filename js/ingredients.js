@@ -55,7 +55,7 @@
     const c = recipeCache.get(r.id);
     if (c && c.k === k) return c.keys;
     const keys = new Set();
-    for (const x of (r.ingredients || []).map(keyOf).filter(Boolean)) { keys.add(x.key); x.also.forEach(k => keys.add(k)); }
+    for (const x of window.RecipeScale.noHeadings(r.ingredients).map(keyOf).filter(Boolean)) { keys.add(x.key); x.also.forEach(k => keys.add(k)); }
     recipeCache.set(r.id, { k, keys });
     return keys;
   }
@@ -65,7 +65,7 @@
     const map = new Map();
     for (const r of recipes) {
       const seen = new Set();
-      for (const line of r.ingredients || []) {
+      for (const line of window.RecipeScale.noHeadings(r.ingredients)) {
         const x = keyOf(line);
         if (!x || seen.has(x.key)) continue;
         seen.add(x.key);

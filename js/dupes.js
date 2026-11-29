@@ -10,7 +10,7 @@
 
   function ingredientKeys(recipe) {
     const keys = new Set();
-    for (const line of recipe.ingredients || []) {
+    for (const line of Sc.noHeadings(recipe.ingredients)) {
       const name = Sc.parseIngredient(Sc.normalizeIngredient(line)).name.replace(/\(.*?\)/g, '');
       const w = S.words(name).filter(x => !STOP.has(x) && !/^\d/.test(x) && x.length > 1);
       if (w.length) keys.add(w[w.length - 1]); // Hauptwort ("rote Zwiebeln" -> "zwiebeln")
@@ -117,7 +117,7 @@
 
   // Wie vollständig und klar ist ein Rezept? (Geschmack kann die App nicht beurteilen)
   function quality(r) {
-    const ing = r.ingredients || [], st = r.steps || [];
+    const ing = Sc.noHeadings(r.ingredients), st = r.steps || [];
     const withAmount = ing.filter(l => /^\s*(\d|[½¼¾⅓⅔⅛]|eine?\b|etwas\b|prise\b)/i.test(l)).length;
     const avg = st.length ? st.join(' ').length / st.length : 0;
     const f = {
@@ -150,7 +150,7 @@
     const others = group.filter(r => r.id !== recipe.id).map(r => [...info(r).ing]);
     const out = [];
     // Schreibweise aus dem Rezept übernehmen ("Kartoffeln", nicht "kartoffeln")
-    for (const line of recipe.ingredients || []) {
+    for (const line of Sc.noHeadings(recipe.ingredients)) {
       const name = Sc.parseIngredient(Sc.normalizeIngredient(line)).name.replace(/\(.*?\)/g, '');
       const w = S.words(name).filter(x => !STOP.has(x) && !/^\d/.test(x) && x.length > 1);
       if (!w.length) continue;
@@ -168,7 +168,7 @@
   function ingList(r) {
     const per = r.servings > 0 ? r.servings : 4; // ohne Angabe gilt wie überall: 4 Personen
     const out = [];
-    for (const line of r.ingredients || []) {
+    for (const line of Sc.noHeadings(r.ingredients)) {
       const p = Sc.parseIngredient(Sc.normalizeIngredient(line));
       const name = p.name.replace(/\(.*?\)/g, '');
       const w = S.words(name).filter(x => !STOP.has(x) && !/^\d/.test(x) && x.length > 1);

@@ -69,7 +69,7 @@
 
   function estimateMinutes(recipe) {
     const steps = recipe.steps || [];
-    const ingredients = recipe.ingredients || [];
+    const ingredients = Sc.noHeadings(recipe.ingredients);
     if (!steps.length) return null;
     const items = ingredients.map(line => ({ line, noun: ingredientNoun(line) })).filter(x => x.noun.length >= 3);
     let total = Math.ceil(ingredients.length / 4); // Zutaten bereitstellen

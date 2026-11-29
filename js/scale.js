@@ -227,6 +227,7 @@
   function normalizeIngredient(line) {
     let t = String(line || '').replace(/^[\s\-–•*·]+/, '').replace(/\s+/g, ' ').trim();
     if (!t) return '';
+    if (isHeading(t)) return t.charAt(0).toUpperCase() + t.slice(1).replace(/\s*:$/, ':');
     // "200g" -> "200 g", "1EL" -> "1 EL"
     t = t.replace(/(\d)(?=(?:g|kg|mg|ml|l|cl|dl|el|tl|msp|pck)\b)/gi, '$1 ');
     // Zahlwort am Anfang: "eine Prise" -> "1 Prise", "ein halber TL" -> "½ TL", "zwei Eier" -> "2 Eier"
@@ -271,5 +272,11 @@
     return t;
   }
 
-  window.RecipeScale = { normalizeIngredient, FORM_UNITS, parseIngredient, validAmount, parseNum, scaleIngredient, scaleText, parseServings, isPersons, servingsLabel, formatCount };
+  // Zwischenüberschrift in der Zutatenliste („Für den Teig:“, „Streusel:“): ohne Zahl, endet mit Doppelpunkt, kurz
+  function isHeading(line) {
+    const t = String(line || '').trim();
+    return /:$/.test(t) && !/\d|[½¼¾⅓⅔⅛]/.test(t) && /\p{L}{2}/u.test(t) && t.split(/\s+/).length <= 6;
+  }
+  const noHeadings = list => (list || []).filter(l => !isHeading(l));
+  window.RecipeScale = { isHeading, noHeadings, normalizeIngredient, FORM_UNITS, parseIngredient, validAmount, parseNum, scaleIngredient, scaleText, parseServings, isPersons, servingsLabel, formatCount };
 })();

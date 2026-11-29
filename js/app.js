@@ -971,6 +971,7 @@
       list.textContent = '';
       const ingSeen = new Set(); // jeder Begriff nur einmal markieren
       for (const line of r.ingredients) {
+        if (Sc.isHeading(line)) { list.append(h('li', { class: 'ing-heading', text: line.replace(/:$/, '') })); continue; }
         const alt = window.RecipeSubstitutes.alternativeFor(line);
         list.append(h('li', null, Sc.scaleIngredient(line, f).map(p => p.amount ? h('b', null, withTerms(p.t, ingSeen)) : withTerms(p.t, ingSeen)),
           alt ? h('span', { class: 'alt', text: 'Alternative: ' + alt }) : null));
@@ -982,7 +983,7 @@
 
     section.append(h('div', { class: 'ing-head' }, h('h3', { text: 'Zutaten' }), controls), list);
     if (!base) section.append(h('p', { class: 'hint', text: 'Zum Umrechnen: Tippe auf „Bearbeiten“ und trage ein, für wie viele Personen das Rezept ist.' }));
-    if (r.ingredients.length && (window.APP_CONFIG || {}).supabaseUrl) section.append(bringBox(r, () => r.ingredients.map(l => Sc.scaleText(l, factor()))));
+    if (r.ingredients.length && (window.APP_CONFIG || {}).supabaseUrl) section.append(bringBox(r, () => Sc.noHeadings(r.ingredients).map(l => Sc.scaleText(l, factor()))));
     return section;
   }
 
@@ -1570,6 +1571,7 @@
     function show() {
       preview.textContent = '';
       for (const line of api.lines()) {
+        if (Sc.isHeading(line)) { preview.append(h('li', { class: 'ing-heading', text: line.replace(/:$/, '') })); continue; }
         const p = Sc.parseIngredient(line);
         preview.append(h('li', null, p.amount
           ? [h('b', { text: [p.amount, p.unit].filter(Boolean).join(' ') }), ' ', p.name]
@@ -1582,7 +1584,7 @@
     show();
     api.el = h('div', { class: 'field' },
       h('label', { for: 'fIngredients', text: 'Zutaten' }),
-      h('span', { class: 'hint', text: 'Eine Zutat pro Zeile, Reihenfolge egal: „200 g Mehl“, „Mehl 200g“ oder „Eier 3“ wird alles erkannt. Mengen wie im Originalrezept.' }),
+      h('span', { class: 'hint', text: 'Eine Zutat pro Zeile, Reihenfolge egal: „200 g Mehl“, „Mehl 200g“ oder „Eier 3“ wird alles erkannt. Mengen wie im Originalrezept. Zwischenüberschriften mit Doppelpunkt, z. B. „Für die Soße:“.' }),
       area, previewBox);
     return api;
   }

@@ -53,6 +53,7 @@
   function clean(text) { return String(text || '').trim(); }
   // "Bio" ist beim Einkaufen eigene Entscheidung und gehört nicht ins Rezept
   function cleanIngredient(text) {
+    if (window.RecipeScale.isHeading(text)) return clean(text); // Zwischenüberschrift: Doppelpunkt behalten
     return packSize(clean(String(text || '').replace(/(^|[\s(])bio(?:-|\s+)(?=\p{L})/giu, '$1')
       .replace(/\s*@[\w.]+/g, '')                                  // "@morenutrition.de" (Werbung) weg
       .replace(/\bz\.\s?B\.\s+etwas\s+[\p{L}-]+\s+oder\s+/giu, '')  // "z. B. etwas Knobilicious oder" -> weg
