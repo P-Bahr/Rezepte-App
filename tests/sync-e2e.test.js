@@ -266,31 +266,20 @@ const titles = p => p.$$eval('.tile-title', e => e.map(x => x.textContent));
   assert((await C.textContent('#shareUrl')).endsWith('/rest/v1/rpc/share_add'), 'Adresse für den Kurzbefehl wird angezeigt');
   await C.click('dialog .dlg-head button, dialog button[aria-label="Schließen"]').catch(() => {});
   assert(shareAdd('falscher-schluessel-1234567890', 'https://x.example') === 'Teilen-Schlüssel ungültig' && server.inbox.length === 0, 'Falscher Schlüssel: nichts landet im Eingangsfach');
-  assert(shareAdd(key, 'Schau mal https://www.pinterest.com/pin/123456/ lecker') === 'Gespeichert', 'Kurzbefehl: Link abgelegt');
+  // Geteilte Rezepte werden beim Öffnen ohne Nachfrage im Hintergrund importiert
+  assert(shareAdd(key, 'Omas Nudelauflauf\nZutaten:\n200 g Nudeln\n1 EL Butter\n100 g Käse\nZubereitung:\nNudeln 10 Minuten kochen.\nMit Butter und Käse mischen.') === 'Gespeichert', 'Kurzbefehl: Text abgelegt');
   await Dd.evaluate(() => window.RecipeInbox.check());
-  await Dd.waitForSelector('#inboxBanner');
-  assert((await Dd.textContent('#inboxBanner')).includes('1 geteiltes Rezept'), 'Anderes Gerät: Hinweis „1 geteiltes Rezept“');
-  await Dd.click('#inboxBanner button:has-text("Ansehen")');
-  await Dd.waitForSelector('#importUrl');
-  assert(await Dd.inputValue('#importUrl') === 'https://www.pinterest.com/pin/123456/', 'Ansehen startet den Import mit dem geteilten Link');
-  assert(server.inbox.length === 0, 'Eingangsfach danach leer');
-  await Dd.keyboard.press('Escape');
-  shareAdd(key, 'Omas Nudelauflauf\nZutaten:\n200 g Nudeln\n1 EL Butter\nZubereitung:\nNudeln 10 Minuten kochen.');
-  await Dd.evaluate(() => window.RecipeInbox.check());
-  await Dd.click('#inboxBanner button:has-text("Ansehen")');
-  await Dd.waitForSelector('#fTitle');
-  assert(await Dd.inputValue('#fTitle') === 'Omas Nudelauflauf' && (await Dd.inputValue('#fIngredients')).includes('200 g Nudeln'), 'Geteilter Text wird als Rezept zum Prüfen geöffnet');
-  // Mehrere geteilte Rezepte: "Alle importieren"
-  await Dd.click('dialog .icon-btn[aria-label=Schließen]').catch(() => {}); await Dd.keyboard.press('Escape'); await Dd.waitForTimeout(200);
+  await Dd.waitForSelector('#toast:has-text("1 geteiltes Rezept importiert")', { timeout: 15000 });
+  assert(!(await Dd.isVisible('#inboxBanner')) && !(await Dd.isVisible('dialog[open]')), 'Kein Hinweis und kein Fenster – einfach importiert');
+  assert(server.inbox.length === 0 && await Dd.evaluate(() => !!Store.recipes().find(r => r.title === 'Omas Nudelauflauf' && r.importBatch.startsWith('teilen-'))), 'Eingangsfach leer, Rezept gespeichert');
+  // Mehrere, eins davon kein Rezept: Fenster nur mit „Nicht geklappt“
   shareAdd(key, 'Bananenbrot\nZutaten:\n3 Bananen\n250 g Mehl\n2 Eier\nZubereitung:\nAlles verrühren und 50 Minuten backen.');
   shareAdd(key, 'Schaut mal, wie süß mein Hund ist!');
   await Dd.evaluate(() => window.RecipeInbox.check());
-  await Dd.waitForSelector('#inboxAll');
-  assert((await Dd.textContent('#inboxBanner')).includes('2 geteilte Rezepte'), 'Mehrere geteilte: „2 geteilte Rezepte“ mit „Alle importieren“');
-  await Dd.click('#inboxAll');
   await Dd.waitForSelector('#boardResult b', { timeout: 15000 });
-  assert((await Dd.textContent('#boardResult')).includes('1 importiert, 0 schon vorhanden, 1 nicht geklappt'), 'Alle importiert: ' + (await Dd.textContent('#boardResult')).slice(0, 60));
-  assert(server.inbox.length === 0 && await Dd.evaluate(() => !!Store.recipes().find(r => r.title === 'Bananenbrot' && r.review && r.importBatch.startsWith('teilen-'))), 'Eingangsfach leer, Rezept als „Zu prüfen“ gespeichert');
+  assert((await Dd.textContent('#boardResult')).includes('1 nicht geklappt') && await Dd.isVisible('.board-failed li:has-text("Hund")'), 'Nicht geklappt: Fenster mit Liste ' + (await Dd.textContent('#boardResult')).slice(0, 80));
+  assert(server.inbox.length === 0 && await Dd.evaluate(() => !!Store.recipes().find(r => r.title === 'Bananenbrot')), 'Bananenbrot gespeichert, Eingangsfach leer');
+  await Dd.click('dialog .icon-btn[aria-label=Schließen]').catch(() => {});
   assert(Dd.errs.length === 0 && C.errs.length === 0, 'Keine Skriptfehler beim Teilen ' + C.errs.concat(Dd.errs).join('; '));
 
   assert(A.errs.length === 0 && B.errs.length === 0, 'Keine Skriptfehler ' + A.errs.concat(B.errs).join('; '));

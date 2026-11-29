@@ -1409,8 +1409,10 @@
     const box = h('div', { class: 'form' }, info,
       h('p', { class: 'hint', text: 'Das dauert ein paar Minuten. Rezepte, die vollständig aussehen (Name, mindestens 2 Zutaten und 1 Schritt), werden gespeichert und als „Zu prüfen“ markiert. Doppelte werden übersprungen.' }),
       h('div', { class: 'pick-actions' }, go), progress, out);
-    showDialog('board', h('div', { style: 'display:contents' }, head(opts.title || 'Pinnwand importieren', closeDialog), h('div', { class: 'dlg-scroll' }, box)));
-    if (opts.autoStart) setTimeout(() => go.click(), 0);
+    const openBox = () => showDialog('board', h('div', { style: 'display:contents' }, head(opts.title || 'Pinnwand importieren', closeDialog), h('div', { class: 'dlg-scroll' }, box)));
+    // Leise (geteilte Rezepte): ohne Fenster im Hintergrund; das Fenster kommt nur, wenn etwas nicht geklappt hat
+    if (!opts.quiet) openBox();
+    if (opts.autoStart || opts.quiet) setTimeout(() => go.click(), 0);
 
     const complete = opts.complete || (d => d && d.title && d.title !== 'Importiertes Rezept' && d.ingredients.length >= 2 && d.steps.length >= 1);
     const norm = u => String(u || '').replace(/[?#].*$/, '').replace(/\/$/, '').toLowerCase();
@@ -1418,6 +1420,7 @@
       go.remove();
       const batch = (opts.batchPrefix || 'pin-') + Date.now().toString(36);
       const saved = [], dup = [], failed = [];
+      let toCheck = 0;
       let done = 0;
       const queue = pins.slice();
       const one = async pin => {
@@ -1441,7 +1444,9 @@
         if (pin.getImage) {
           try { const b = await pin.getImage(); if (b) d.imageId = await window.RecipeImages.save(await window.RecipeImages.resize(b)); } catch (e) { /* ohne Foto weiter */ }
         }
-        try { Store.saveRecipe({ ...d, review: true, importBatch: batch }); saved.push(label); }
+        // „Zu prüfen“ nur, wenn die App wirklich etwas gefunden hat
+        const review = window.RecipeImporter.reviewHints({ ...d, how: d.importHow || '' }).length > 0;
+        try { Store.saveRecipe({ ...d, review, importBatch: batch }); saved.push(label); if (review) toCheck++; }
         catch (e) { if (d.imageId) window.RecipeImages.remove(d.imageId); failed.push({ pin, label }); }
       };
       const worker = async () => {
@@ -1456,13 +1461,21 @@
       await Promise.all(Array.from({ length: opts.workers || 3 }, worker));
       progress.textContent = '';
       showResult();
+      if (opts.quiet) {
+        if (saved.length || dup.length) toast(nWord(saved.length, 'geteiltes Rezept', 'geteilte Rezepte') + ' importiert' + (toCheck ? ' – ' + toCheck + ' zu prüfen' : ''));
+        if (failed.length) {
+          // Nicht mitten in ein offenes Fenster (z. B. beim Bearbeiten) platzen: warten, bis es zu ist
+          if (dlg.open) dlg.addEventListener('close', function once() { dlg.removeEventListener('close', once); setTimeout(openBox, 300); });
+          else openBox();
+        }
+      }
 
       function showResult() {
         out.textContent = '';
         out.append(
-          h('p', null, h('b', { text: saved.length + ' importiert' }), ', ' + dup.length + ' schon vorhanden, ' + failed.length + ' nicht geklappt.'),
+          h('p', null, h('b', { text: saved.length + ' importiert' }), ', ' + dup.length + ' schon vorhanden, ' + failed.length + ' nicht geklappt.' + (toCheck ? ' Davon ' + toCheck + ' zu prüfen.' : '')),
           h('div', { class: 'pick-actions' },
-            saved.length ? h('button', { type: 'button', class: 'btn btn-primary', id: 'boardShowReview', onclick: () => { closeDialog(); resetAll(); state.reviewOnly = true; setFiltersOpen(true); render(); } }, '„Zu prüfen“ ansehen') : null,
+            toCheck ? h('button', { type: 'button', class: 'btn btn-primary', id: 'boardShowReview', onclick: () => { closeDialog(); resetAll(); state.reviewOnly = true; setFiltersOpen(true); render(); } }, '„Zu prüfen“ ansehen') : null,
             saved.length ? h('button', { type: 'button', class: 'btn btn-danger', id: 'boardUndo', onclick: askUndo }, 'Import rückgängig') : null),
           failed.length ? h('div', { class: 'field' },
             h('span', { class: 'label', text: 'Nicht geklappt' }),

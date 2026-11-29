@@ -278,7 +278,7 @@ const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, ser
     assert((await p.textContent('#boardResult')).includes('2 importiert'), 'Recipe Keeper: beide importiert');
     const rkr = await p.evaluate(() => Store.recipes().filter(r => (r.importBatch || '').startsWith('rk-')).map(r => ({ t: r.title, c: r.course, m: r.method, s: r.servings + ' ' + r.servingsUnit, f: r.favorite, img: !!r.imageId, st: r.steps, src: r.sourceUrl, n: r.notes, rev: r.review })).sort((a, b) => a.t.localeCompare(b.t)));
     const [pot, kekse] = rkr;
-    assert(pot.t === 'Schlemmer One Pot' && pot.c === 'Hauptgericht' && pot.s === '2 Personen' && pot.f && pot.img && pot.rev, 'Recipe Keeper: Name ohne „15 Minuten“, Rezeptart, „2 bis 4 Portionen“ = 2 Personen, Favorit, Foto, „Zu prüfen“: ' + JSON.stringify(pot));
+    assert(pot.t === 'Schlemmer One Pot' && pot.c === 'Hauptgericht' && pot.s === '2 Personen' && pot.f && pot.img && !pot.rev, 'Recipe Keeper: Name ohne „15 Minuten“, Rezeptart, „2 bis 4 Portionen“ = 2 Personen, Favorit, Foto, ohne Hinweis nicht „Zu prüfen“: ' + JSON.stringify(pot));
     assert(JSON.stringify(pot.st) === JSON.stringify(['Kartoffeln klein schneiden.', 'Alles 12 Minuten kochen.']) && pot.src === 'https://vm.tiktok.com/ZGdxEbAA6/' && pot.n === 'Schmeckt auch kalt.', 'Recipe Keeper: Schritte ohne Nummern und gekürzt, Quelle, Notizen');
     assert(kekse.c === 'Gebäck' && kekse.m === 'Backen' && kekse.s === '12 Stück' && !kekse.src && !kekse.f, 'Recipe Keeper: „Backen“ als Zubereitung, Kekse sind Gebäck, 12 Stück, „Recipe Keeper“ ist keine Quelle: ' + JSON.stringify(kekse));
     await p.click('#boardUndo'); await p.click('#boardUndoYes');
@@ -300,8 +300,11 @@ const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, ser
   await p.click('#boardGo');
   await p.waitForSelector('#boardResult b', { timeout: 15000 });
   assert((await p.textContent('#boardResult')).includes('2 importiert, 1 schon vorhanden, 1 nicht geklappt'), 'Ergebnis: 2 importiert, 1 doppelt, 1 nicht geklappt (' + (await p.textContent('#boardResult')).slice(0, 80) + ')');
-  const imported = await p.evaluate(() => Store.recipes().filter(r => r.review).map(r => r.title + '|' + r.sourceUrl + '|' + r.imageUrl).sort());
-  assert(imported.length === 2 && imported[0].startsWith('Bananenbrot|https://www.pinterest.com/pin/3/') && imported[1] === 'Rote Linsensuppe|https://www.lecker.example/linsensuppe|https://i.pinimg.example/2.jpg', 'Gespeichert mit „Zu prüfen“, Quelle und Bild: ' + imported.join(' ; '));
+  const imported = await p.evaluate(() => Store.recipes().filter(r => /^pin-/.test(r.importBatch || '')).map(r => r.title + '|' + r.sourceUrl + '|' + r.imageUrl + '|' + (r.review ? 'prüfen' : 'ok')).sort());
+  assert(imported.length === 2 && imported[0].startsWith('Bananenbrot|https://www.pinterest.com/pin/3/') && imported[0].endsWith('|prüfen') && imported[1] === 'Rote Linsensuppe|https://www.lecker.example/linsensuppe|https://i.pinimg.example/2.jpg|ok', 'Gespeichert mit Quelle und Bild; „Zu prüfen“ nur mit Hinweis (Pin-Text), vollständige Rezeptseite gleich ok: ' + imported.join(' ; '));
+  assert((await p.textContent('#boardResult')).includes('Davon 1 zu prüfen'), 'Ergebnis nennt, wie viele zu prüfen sind');
+  // Für den Ablauf „Passt → nächstes“ beide als ungeprüft markieren
+  await p.evaluate(() => { const r = Store.recipes().find(x => x.title === 'Rote Linsensuppe'); Store.saveRecipe({ ...r, review: true }); });
   assert(await p.isVisible('.board-failed a:has-text("Schöne Deko-Idee")'), 'Liste „Nicht geklappt“ mit Link zum Pin');
   assert(!(await p.textContent('#boardResult')).includes('null'), 'Ergebnis ohne „null“');
   assert(await p.evaluate(() => localStorage.getItem('rezepte.pinterestName')) === 'oopusteblumeoo', 'Pinterest-Name wird gemerkt');

@@ -1,6 +1,6 @@
 /* Eingangsfach: Was über das Teilen-Menü (Apple-Kurzbefehl "Zu Rezepten") geschickt wurde,
-   liegt im Online-Speicher bereit. Beim Öffnen der App erscheint unten ein Hinweis
-   "1 geteiltes Rezept"; Antippen startet den Import (Link) bzw. zerlegt den Text. */
+   liegt im Online-Speicher bereit. Beim Öffnen der App wird es ohne Nachfrage im Hintergrund
+   importiert; ein Fenster erscheint nur, wenn etwas nicht geklappt hat. */
 (function () {
   'use strict';
   const S = window.RecipeSync;
@@ -43,7 +43,8 @@
     if (busy || document.visibilityState === 'hidden') return;
     busy = true;
     try { items = await S.inbox(); } catch (e) { items = []; } finally { busy = false; }
-    banner();
+    // Geteilte Rezepte gleich im Hintergrund importieren (ohne Nachfrage)
+    if (items.length) importAll();
   }
 
   // Alle auf einmal: wie die Pinterest-Pinnwand (automatisch speichern, "Zu prüfen", Liste "Nicht geklappt")
@@ -61,7 +62,7 @@
       return { id: it.id, link, url: link, text: text.length > 15 ? text : '', image: '' };
     });
     A.openBoardImport({ pins }, {
-      title: 'Geteilte Rezepte importieren', word: 'Rezepte', textHow: 'social', batchPrefix: 'teilen-', autoStart: true,
+      title: 'Geteilte Rezepte importieren', word: 'Rezepte', textHow: 'social', batchPrefix: 'teilen-', quiet: true,
       info: pins.length + ' geteilte Rezepte aus dem Eingangsfach.',
       afterEach: pin => S.inboxDone(pin.id)
     });
