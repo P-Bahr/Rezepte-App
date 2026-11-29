@@ -459,6 +459,34 @@ export async function aiRecipe(text, model, apiKey, examples) {
   return { ...r.parsed_output, model, usage: { input: r.usage.input_tokens, output: r.usage.output_tokens } };
 }
 
+// ---------- KI-Guthaben mitzählen ----------
+// Anthropic nennt den Kontostand nicht über die Schnittstelle. Darum zählt das Programm jeden KI-Aufruf
+// mit (Preis je Million Wörter-Teile) und legt den Stand als kleine Datei im Speicher ab – gemeinsam für alle Geräte.
+const PRICES = { 'claude-opus-5-5': [4, 20], 'claude-haiku-5-5': [0.1, 0.5] };
+export function aiCost(model, usage) {
+  const p = PRICES[model] || PRICES['claude-opus-5-5'];
+  return ((usage && usage.input) || 0) / 1e6 * p[0] + ((usage && usage.output) || 0) / 1e6 * p[1];
+}
+const LEDGER = 'bilder/_system/ki-guthaben.json';
+async function ledgerRead(projectUrl, key) {
+  try {
+    const r = await fetch(projectUrl + '/storage/v1/object/' + LEDGER + '?t=' + Date.now(), { headers: { Authorization: 'Bearer ' + key, apikey: key } });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (_) { return null; }
+}
+async function ledgerWrite(projectUrl, key, data) {
+  try {
+    await fetch(projectUrl + '/storage/v1/object/' + LEDGER, { method: 'POST', headers: { Authorization: 'Bearer ' + key, apikey: key, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify(data) });
+  } catch (_) { /* nicht schlimm */ }
+}
+async function ledgerAdd(projectUrl, key, cost) {
+  const l = (await ledgerRead(projectUrl, key)) || { start: null, spent: 0, calls: 0, since: new Date().toISOString() };
+  l.spent = Math.round(((l.spent || 0) + cost) * 1e6) / 1e6;
+  l.calls = (l.calls || 0) + 1;
+  await ledgerWrite(projectUrl, key, l);
+}
+
 export async function handle(req) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method === 'GET') {
@@ -478,7 +506,12 @@ export async function handle(req) {
     const key = typeof Deno !== 'undefined' ? Deno.env.get('ANTHROPIC_API_KEY') : '';
     if (!key) return json({ error: 'Kein KI-Schlüssel eingerichtet.', problem: 'nokey' }, 503);
     const model = (testing && body.ai.model) || (typeof Deno !== 'undefined' && Deno.env.get('AI_MODEL')) || 'claude-opus-5-5';
-    try { return json({ ai: await aiRecipe(body.ai.text, model, key, body.ai.examples) }); }
+    try {
+      const ai = await aiRecipe(body.ai.text, model, key, body.ai.examples);
+      const sk = typeof Deno !== 'undefined' ? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') : '';
+      if (ai && ai.usage && sk && projectUrl) await ledgerAdd(projectUrl, sk, aiCost(ai.model, ai.usage));
+      return json({ ai });
+    }
     catch (e) {
       const status = e && e.status, text = String(e && e.message || e);
       // Schlüssel abgelaufen/gelöscht oder Guthaben leer: der App sagen, damit sie es in den Einstellungen anzeigt
@@ -487,6 +520,19 @@ export async function handle(req) {
     }
   }
   if (testing) return json({ error: 'Test-Zugang nur für die KI.' }, 403);
+  // Guthaben abfragen bzw. neuen Stand eintragen (z. B. nach dem Aufladen)
+  if (body && (body.aiBudget || body.aiBudgetSet)) {
+    const sk = typeof Deno !== 'undefined' ? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') : '';
+    if (!sk || !projectUrl) return json({ error: 'Guthaben nicht verfügbar.' }, 503);
+    if (body.aiBudgetSet) {
+      const amount = Number(body.aiBudgetSet.amount);
+      if (!(amount >= 0 && amount < 100000)) return json({ error: 'Bitte einen Betrag eintragen.' }, 400);
+      const l = { start: Math.round(amount * 100) / 100, spent: 0, calls: 0, since: new Date().toISOString() };
+      await ledgerWrite(projectUrl, sk, l);
+      return json({ budget: l });
+    }
+    return json({ budget: (await ledgerRead(projectUrl, sk)) || { start: null, spent: 0, calls: 0, since: null } });
+  }
   if (body && Array.isArray(body.check)) return json({ results: await checkMany(body.check) });
   if (body && body.pinterestBoard) {
     try {

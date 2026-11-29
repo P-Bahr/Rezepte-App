@@ -670,3 +670,11 @@ body { font-size-adjust: none; }
 @media (max-width: 400px) { .titlebar h1 { font-size: 34px; } }
 /* Farbige Akzente: ausgewählte Knöpfe immer mit weißer Schrift (auch im Dunkelmodus) */
 :root[data-accent]:not([data-accent="grau"]) { --sel-fg: #ffffff; }
+
+/* KI-Guthaben */
+.ai-left { color: var(--muted); font-weight: 500; font-size: 15px; }
+.ai-left.low { color: var(--fg); font-weight: 700; }
+.budget-num { margin: 0; font-size: 28px; font-weight: 700; }
+.budget-num .hint { font-size: 15px; font-weight: 400; }
+.budget-bar { height: 10px; border-radius: 5px; background: var(--chip); overflow: hidden; }
+.budget-bar > div { height: 100%; background: var(--accent); }

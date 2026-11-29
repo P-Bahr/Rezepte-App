@@ -462,9 +462,23 @@
         else if (!error) localStorage.removeItem(AI_PROBLEM);
       } catch (_) { /* egal */ }
       if (error || !body || !body.ai) return null;
+      // Guthaben-Anzeige auffrischen (der Server hat den Verbrauch schon mitgezählt)
+      Sync.aiBudget().then(b => window.dispatchEvent(new CustomEvent('ki-guthaben', { detail: b }))).catch(() => {});
       return body.ai;
     } catch (e) { return null; }
   };
+  // KI-Guthaben (vom Server mitgezählt): { start, spent, calls, since } – start = eingetragener Stand in $
+  const BUDGET_LOCAL = 'rezepte.kiGuthaben';
+  Sync.aiBudgetCached = () => { try { return JSON.parse(localStorage.getItem(BUDGET_LOCAL) || 'null'); } catch (e) { return null; } };
+  const budgetCall = async body => {
+    if (!session || !navigator.onLine) return Sync.aiBudgetCached();
+    const { data, error } = await client.functions.invoke('import', { body });
+    if (error || !data || !data.budget) return Sync.aiBudgetCached();
+    try { localStorage.setItem(BUDGET_LOCAL, JSON.stringify(data.budget)); } catch (e) { /* egal */ }
+    return data.budget;
+  };
+  Sync.aiBudget = () => budgetCall({ aiBudget: true });
+  Sync.aiBudgetSet = amount => budgetCall({ aiBudgetSet: { amount } });
   // ---------- Teilen-Menü: persönlicher Schlüssel + Eingangsfach ----------
   const KEY_LOCAL = 'rezepte.teilenschluessel';
   async function sha256hex(text) {

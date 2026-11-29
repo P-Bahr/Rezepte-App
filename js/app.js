@@ -2078,6 +2078,60 @@
     draw(aiRunning ? 'Läuft gerade …' : '');
     return box;
   }
+  // ---------- KI-Guthaben ----------
+  const AVG_COST = 0.014; // $ je Import, solange noch nichts mitgezählt ist
+  function budgetInfo(b) {
+    if (!b || b.start == null) return null;
+    const left = Math.max(0, b.start - (b.spent || 0));
+    const avg = b.calls >= 3 ? b.spent / b.calls : AVG_COST;
+    return { left, avg, imports: Math.floor(left / avg), low: left < 1 };
+  }
+  function showAiLeft(b) {
+    const el = document.getElementById('aiLeft');
+    const i = budgetInfo(b);
+    if (!el) return;
+    if (!i) { el.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = i.left <= 0.005 ? '⚠︎ KI-Guthaben aufgebraucht' : (i.low ? '⚠︎ ' : '') + '≈ ' + i.imports.toLocaleString('de-DE') + ' KI-Importe übrig';
+    el.classList.toggle('low', i.low);
+  }
+  window.addEventListener('ki-guthaben', e => showAiLeft(e.detail));
+  function budgetBox() {
+    const Y = window.RecipeSync;
+    if (!Y || !Y.enabled || !Y.aiBudget || !Y.email()) return null;
+    const box = h('div', { class: 'field examples', id: 'aiBudget' });
+    const money = n => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
+    function draw(b, editing) {
+      box.textContent = '';
+      box.append(h('span', { class: 'label', text: 'KI-Guthaben' }));
+      const i = budgetInfo(b);
+      if (i && !editing) {
+        const pct = b.start > 0 ? Math.round(i.left / b.start * 100) : 0;
+        box.append(
+          h('p', { class: 'budget-num' }, '≈ ' + money(i.left) + ' ', h('span', { class: 'hint', text: 'von ' + money(b.start) })),
+          h('div', { class: 'budget-bar' }, h('div', { style: 'width:' + pct + '%' })),
+          h('p', { class: 'hint', text: 'Reicht für ≈ ' + i.imports.toLocaleString('de-DE') + ' KI-Importe' + (b.calls ? ' (bisher ' + b.calls + ' gezählt, im Schnitt ' + (i.avg * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Cent).' : '.') + ' Geschätzt – den genauen Stand zeigt console.anthropic.com → Billing.' }),
+          h('div', { class: 'pick-actions' }, h('button', { type: 'button', class: 'btn', id: 'btnBudgetEdit', onclick: () => draw(b, true) }, 'Neuen Stand eintragen')));
+        return;
+      }
+      const inp = h('input', { type: 'number', class: 'num', id: 'budgetAmount', min: '0', step: '0.01', inputmode: 'decimal', placeholder: 'z. B. 5', value: b && b.start != null ? String(Math.round((i ? i.left : b.start) * 100) / 100) : '' });
+      const err = h('p', { class: 'form-error', hidden: true });
+      box.append(h('p', { class: 'hint', text: 'Trag ein, wie viel Guthaben du bei Anthropic gerade hast (console.anthropic.com → Billing, in Dollar). Ab dann zählt die App jeden KI-Import mit.' }),
+        h('div', { class: 'size-row' }, inp, h('span', { text: '$' })), err,
+        h('div', { class: 'pick-actions' },
+          b && b.start != null ? h('button', { type: 'button', class: 'btn', onclick: () => draw(b) }, 'Abbrechen') : null,
+          h('button', { type: 'button', class: 'btn btn-primary', id: 'btnBudgetSave', onclick: async () => {
+            const n = parseFloat(String(inp.value).replace(',', '.'));
+            if (!(n >= 0)) { err.textContent = 'Bitte einen Betrag eintragen, z. B. 5.'; err.hidden = false; return; }
+            const nb = await Y.aiBudgetSet(n);
+            if (!nb || nb.start == null) { err.textContent = 'Speichern hat nicht geklappt. Bitte später noch einmal.'; err.hidden = false; return; }
+            showAiLeft(nb); draw(nb); toast('Guthaben eingetragen');
+          } }, 'Speichern')));
+    }
+    draw(Y.aiBudgetCached());
+    Y.aiBudget().then(b => { if (!box.querySelector('#budgetAmount')) draw(b); showAiLeft(b); }).catch(() => {});
+    return box;
+  }
   // Farbe der App wählen
   function colorBox() {
     const L = window.RecipeLook;
@@ -2096,6 +2150,7 @@
   function openSettings() {
     const content = h('div', { class: 'form' },
       aiProblemBox(),
+      budgetBox(),
       colorBox(),
       aiRereadBox(),
       h('p', { class: 'hint', text: 'Die Sammlungen Ofen, Pfanne, Topf, Grill und Kalt ergeben sich automatisch aus der Zubereitung.' }),
@@ -2114,6 +2169,12 @@
 
 
   // ---------- Start ----------
+  // KI-Guthaben: gemerkten Stand gleich zeigen, nach dem Anmelden auffrischen; Antippen öffnet die Einstellungen
+  { const el = document.getElementById('aiLeft');
+    if (el) el.addEventListener('click', () => { openSettings(); setTimeout(() => { const b = document.getElementById('aiBudget'); if (b) b.scrollIntoView({ block: 'start' }); }, 50); });
+    // sync.js wird erst nach app.js geladen: darum erst nach dem Laden der Seite nachsehen
+    window.addEventListener('load', () => { const Y = window.RecipeSync;
+      if (Y && Y.enabled && Y.aiBudget) { showAiLeft(Y.aiBudgetCached()); Y.whenSignedIn().then(() => Y.aiBudget()).then(showAiLeft).catch(() => {}); } }); }
   // Begrüßung nach Tageszeit und sanftes Hereingleiten der Karten beim Öffnen
   { const hr = new Date().getHours(); const g = document.getElementById('greet');
     if (g) g.textContent = hr < 5 ? 'Gute Nacht' : hr < 11 ? 'Guten Morgen' : hr < 14 ? 'Mahlzeit' : hr < 18 ? 'Schönen Nachmittag' : 'Guten Abend';

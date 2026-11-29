@@ -20,6 +20,7 @@ const TIKTOK = { 'https://www.tiktok.com/@koch/video/1': 'One-Pot-Pasta!\nZutate
 // Nachgebaute KI: 'off' = nicht erreichbar, 'on' = liest den Text, 'key' = Schlüssel abgelaufen
 let aiMode = 'off';
 const aiCalls = [], aiBodies = [];
+let ledger = { start: null, spent: 0, calls: 0, since: null };
 const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, servingsUnit: null, ingredients: ['250 g Nudeln', '1 Dose Tomaten', '1 TL Salz', '100 g Parmesan'], steps: ['Alles in einen Topf geben und 15 Minuten kochen.'], notes: [] };
 
 (async () => {
@@ -36,8 +37,11 @@ const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, ser
       body.check.forEach(u => { results[u] = linkState[u] || 'ok'; });
       return { status: 200, body: { results } };
     }
+    if (body.aiBudgetSet) { ledger = { start: body.aiBudgetSet.amount, spent: 0, calls: 0, since: 'x' }; return { status: 200, body: { budget: ledger } }; }
+    if (body.aiBudget) return { status: 200, body: { budget: ledger } };
     if (body.ai) {
       aiCalls.push(body.ai.text); aiBodies.push(body.ai);
+      if (aiMode === 'on' && ledger.start != null) { ledger.spent += 0.02; ledger.calls++; }
       if (aiMode === 'on') return { status: 200, body: { ai: /nudeln/i.test(body.ai.text) ? AI_ANSWER : { isRecipe: false, title: '', servings: null, servingsUnit: null, ingredients: [], steps: [], notes: [] } } };
       return { status: 502, body: { error: 'KI nicht erreichbar.', problem: aiMode === 'key' ? 'key' : undefined } };
     }
@@ -331,11 +335,20 @@ const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, ser
   assert(!(await p.isVisible('#chipReview')) || await p.evaluate(() => document.getElementById('chipReview').getAttribute('aria-pressed') === 'true'), 'Chip verschwindet, wenn nichts mehr zu prüfen ist');
   await p.click('#btnReset').catch(() => {});
 
+  // KI-Guthaben: einmal eintragen, dann zählt die App mit
+  assert(!(await p.isVisible('#aiLeft')), 'Ohne eingetragenes Guthaben: keine Anzeige auf der Startseite');
+  await p.click('#btnCollections'); await p.waitForSelector('#budgetAmount');
+  await p.fill('#budgetAmount', '5'); await p.click('#btnBudgetSave'); await p.waitForTimeout(300);
+  assert(await p.isVisible('#aiBudget .budget-num:has-text("5,00 $")'), 'Einstellungen: Guthaben eingetragen (5 $)');
+  await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
+  assert((await p.textContent('#aiLeft')) === '≈ 357 KI-Importe übrig', 'Startseite: ungefähre Zahl der übrigen Importe (' + (await p.textContent('#aiLeft')) + ')');
   // KI liest den Beitragstext (wie Recipe Keeper); Erfundenes wird zum Prüfen markiert
   aiMode = 'on';
   await p.click('#btnImport'); await p.fill('#importUrl', 'https://www.tiktok.com/@koch/video/2');
   await p.click('dialog button[type=submit]'); await p.waitForSelector('#importNotice');
   assert(aiCalls.some(t => /250g nudeln/.test(t)), 'TikTok-Text geht an die KI');
+  await p.waitForTimeout(300);
+  assert((await p.textContent('#aiLeft')) === '≈ 357 KI-Importe übrig' || /KI-Importe übrig/.test(await p.textContent('#aiLeft')), 'Nach dem Import wird die Anzeige aufgefrischt');
   assert(await p.inputValue('#fTitle') === 'One-Pot-Nudeln' && await p.inputValue('#fIngredients') === '250 g Nudeln\n1 Dose Tomaten\n1 TL Salz\n100 g Parmesan' && await p.inputValue('#fSteps') === 'Alles in einen Topf geben und 15 Minuten kochen.', 'KI: Name, Zutaten, Schritte übernommen');
   assert(await p.inputValue('#fMethod') === 'Kochen', 'Danach die eigenen Regeln: One Pot = Kochen');
   assert(await p.isVisible('#importNotice li:has-text("Steht so nicht im Originaltext") >> text=/Parmesan/'), 'Zutat, die nicht im Text steht: Prüf-Hinweis');
