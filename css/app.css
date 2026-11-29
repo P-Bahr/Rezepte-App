@@ -613,48 +613,41 @@ details[open] > .help-summary .help-dot { background: var(--sel); color: var(--s
 .dup-actions { margin-top: 4px; }
 .dup-part .dup-marks li { display: list-item; background: none; padding: 0; border-radius: 0; font-weight: 400; }
 
-/* ---------- Warm & gemütlich ----------
-   Warmes Beige (hell) bzw. Espresso (dunkel), DM Serif Display für Titel und Rezeptnamen,
-   weiche Karten und ein kurzes, sanftes Hereingleiten beim Öffnen. Die Schrift liegt im Projekt (keine Google-Server). */
-@font-face { font-family: "DM Serif Display"; src: url("../fonts/dm-serif-display.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Source Serif 4"; src: url("../fonts/source-serif.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Source Serif 4"; src: url("../fonts/source-serif-italic.woff2") format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
-@font-face { font-family: "DM Serif Display"; src: url("../fonts/dm-serif-display-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+/* ---------- Ruhig & modern (für möglichst viele) ----------
+   Die normale Systemschrift (auf dem iPhone SF Pro) für alles, neutraler fast-weißer bzw. weicher dunkelgrauer
+   Hintergrund; die Farbe kommt aus den Fotos und der gewählten Akzentfarbe. */
 :root {
-  --serif: "DM Serif Display", Georgia, serif;
-  /* Passend zur DM Serif Display: Source Serif 4 für alle übrigen Texte (wie in einem Kochbuch) */
-  --font: "Source Serif 4", Georgia, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --bg: #f6efe4; --surface: #fffaf3; --fg: #2a211a; --muted: #85776a; --line: #e6dccd;
-  --chip: #ede3d4; --chip-fg: #2a211a; --tile-ph: #ede3d4;
-  --accent: #3b2f26; --link: #2a211a; --sel: #3b2f26; --sel-fg: #fffaf3; --star: #3b2f26; --danger: #2a211a;
-  --tint-base: #a47b5c;
-  --card-shadow: 0 12px 26px -16px rgba(70, 40, 15, .45);
+  --serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bg: #f7f7f5; --surface: #ffffff; --fg: #1c1c1e; --muted: #6e6e73; --line: #e5e5e7;
+  --chip: #ececee; --chip-fg: #1c1c1e; --tile-ph: #ececee;
+  --accent: #1c1c1e; --link: #1c1c1e; --sel: #1c1c1e; --sel-fg: #ffffff; --star: #1c1c1e; --danger: #1c1c1e;
+  --tint-base: #8e8e93;
+  --card-shadow: 0 10px 24px -16px rgba(0, 0, 0, .35);
   --radius: 22px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #17120e; --surface: #221b15; --fg: #f5ebdf; --muted: #ad9f8f; --line: #342a21;
-    --chip: #2c241d; --chip-fg: #f5ebdf; --tile-ph: #2c241d;
-    --accent: #5a4636; --link: #f5ebdf; --sel: #f5ebdf; --sel-fg: #17120e; --star: #f0c9a4; --danger: #f5ebdf;
+    --bg: #111113; --surface: #1c1c1e; --fg: #f2f2f7; --muted: #a1a1a6; --line: #2c2c2e;
+    --chip: #2c2c2e; --chip-fg: #f2f2f7; --tile-ph: #2c2c2e;
+    --accent: #3a3a3c; --link: #f2f2f7; --sel: #f2f2f7; --sel-fg: #111113; --star: #f2f2f7; --danger: #f2f2f7;
     --card-shadow: none;
   }
-  :root[data-accent="grau"]:not([data-theme="light"]) { --tint-base: #c99a74; }
 }
 :root[data-theme="dark"] {
-  --bg: #17120e; --surface: #221b15; --fg: #f5ebdf; --muted: #ad9f8f; --line: #342a21;
-  --chip: #2c241d; --chip-fg: #f5ebdf; --tile-ph: #2c241d;
-  --accent: #5a4636; --link: #f5ebdf; --sel: #f5ebdf; --sel-fg: #17120e; --star: #f0c9a4; --danger: #f5ebdf;
+  --bg: #111113; --surface: #1c1c1e; --fg: #f2f2f7; --muted: #a1a1a6; --line: #2c2c2e;
+  --chip: #2c2c2e; --chip-fg: #f2f2f7; --tile-ph: #2c2c2e;
+  --accent: #3a3a3c; --link: #f2f2f7; --sel: #f2f2f7; --sel-fg: #111113; --star: #f2f2f7; --danger: #f2f2f7;
   --card-shadow: none;
 }
-:root[data-theme="dark"][data-accent="grau"] { --tint-base: #c99a74; }
 .title-wrap { flex-direction: column; align-items: flex-start; gap: 0; }
 .greet { font-size: 15px; color: var(--muted); letter-spacing: .01em; }
 .greet:empty { display: none; }
-.titlebar h1 { font-family: var(--serif); font-weight: 400; font-size: 42px; letter-spacing: -.01em; line-height: 1.05; }
-.tile-title { font-family: var(--serif); font-weight: 400; font-size: 17.5px; line-height: 1.18; }
-.dlg-head h2 { font-family: var(--serif); font-weight: 400; font-size: 25px; line-height: 1.12; }
-.detail h3, .ing-head h3 { font-family: var(--serif); font-weight: 400; font-size: 23px; }
-#start h2, .empty h2, .auth-box h2 { font-family: var(--serif); font-weight: 400; }
+.titlebar h1 { font-family: var(--serif); font-weight: 800; font-size: 36px; letter-spacing: -.03em; line-height: 1.05; }
+.tile-title { font-family: var(--serif); font-weight: 600; font-size: 17px; line-height: 1.22; letter-spacing: -.01em; }
+.dlg-head h2 { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.2; letter-spacing: -.02em; }
+.detail h3, .ing-head h3 { font-family: var(--serif); font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+#start h2, .empty h2, .auth-box h2 { font-family: var(--serif); font-weight: 700; }
 .tile { border-radius: 22px; }
 .detail-img { border-radius: 22px; }
 .btn, .searchbar input, .sort select { border-color: transparent; }
@@ -674,4 +667,6 @@ body { font-size-adjust: none; }
 /* Schmale Handys: Titel etwas kleiner, damit Zahnrad und „Hinzufügen“ nie auf dem Wort liegen */
 .titlebar { flex-wrap: nowrap; }
 .title-wrap { min-width: 0; flex: 1 1 auto; }
-@media (max-width: 400px) { .titlebar h1 { font-size: 38px; } }
+@media (max-width: 400px) { .titlebar h1 { font-size: 34px; } }
+/* Farbige Akzente: ausgewählte Knöpfe immer mit weißer Schrift (auch im Dunkelmodus) */
+:root[data-accent]:not([data-accent="grau"]) { --sel-fg: #ffffff; }
