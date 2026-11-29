@@ -442,16 +442,21 @@ const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, ser
     Store.recipes().filter(r => r.review).forEach(r => Store.setReviewed(r.id));
     Store.saveRecipe({ title: 'Kartoffelgratin', course: 'Beilage', method: 'Backen', mainIngredient: 'Kartoffeln', ingredients: ['1 kg Kartoffeln', '200 ml Sahne', '100 g Käse'], steps: ['Kartoffeln schneiden.', 'Mit Sahne und Käse backen.'], review: true, importHow: 'page' });
     Store.saveRecipe({ title: 'Halbes Rezept', course: 'Hauptgericht', ingredients: ['1 Ei'], steps: [], review: true, importHow: 'tiktok' });
+    const k = Store.saveRecipe({ title: 'Linsencurry', course: 'Hauptgericht', method: 'Kochen', mainIngredient: 'Linsen', ingredients: ['200 g rote Linsen', '400 ml Kokosmilch', '1 Zwiebel'], steps: ['Zwiebel anbraten.', 'Linsen und Kokosmilch dazu, 15 Minuten kochen.'] });
+    Store.applyAi(k.id, { title: 'Rotes Linsencurry', importInfo: { aiRead: true } });
   });
   await p.waitForTimeout(300);
   if (!(await p.isVisible('#chipReview'))) await p.click('#btnFilter');
   if ((await p.getAttribute('#chipReview', 'aria-pressed')) !== 'true') await p.click('#chipReview');
   await p.waitForSelector('#btnReviewBulk');
-  assert((await p.textContent('#btnReviewBulk')) === 'Alle 1 als geprüft markieren', 'Zu prüfen: Knopf zählt nur Rezepte ohne Hinweis');
-  await p.click('#btnReviewBulk'); await p.waitForTimeout(300);
+  assert((await p.textContent('#btnReviewBulk')) === 'Alle 2 als geprüft markieren', 'Zu prüfen: Knopf zählt alle ohne Hinweis, auch KI-Neufassungen');
+  await p.click('#btnReviewBulk'); await p.waitForTimeout(200);
+  assert(await p.isVisible('#reviewBulk:has-text("Sicherheitskopie")') && await p.evaluate(() => Store.recipes().filter(r => r.review).length) === 3, 'Bei KI-Neufassungen: erst nachfragen, noch nichts abgehakt');
+  await p.click('#btnReviewBulkYes'); await p.waitForTimeout(300);
   const left = await p.evaluate(() => Store.recipes().filter(r => r.review).map(r => r.title));
-  assert(left.join() === 'Halbes Rezept' && !(await p.isVisible('#btnReviewBulk')), 'Danach bleibt nur das Rezept mit Hinweis übrig');
-  await p.evaluate(() => Store.recipes().filter(r => /Kartoffelgratin|Halbes Rezept/.test(r.title)).forEach(r => Store.deleteRecipe(r.id)));
+  const curry = await p.evaluate(() => Store.recipes().find(r => r.title === 'Rotes Linsencurry'));
+  assert(left.join() === 'Halbes Rezept' && !(await p.isVisible('#btnReviewBulk')) && curry && !curry.aiBefore && curry.aiOutcome === 'passt', 'Danach bleibt nur das Rezept mit Hinweis übrig; Sicherheitskopie weg, KI-Fassung zählt als „Passt“');
+  await p.evaluate(() => Store.recipes().filter(r => /Kartoffelgratin|Halbes Rezept|Linsencurry/.test(r.title)).forEach(r => Store.deleteRecipe(r.id)));
   await p.click('#btnReset').catch(() => {});
 
   // Kopfzeile auf dem Handy: keine seitliche Verschiebung

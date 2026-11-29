@@ -501,14 +501,26 @@
     }
     empty.hidden = true;
     const frag = document.createDocumentFragment();
-    // „Zu prüfen“: alle Rezepte ohne Hinweis auf einmal abhaken (KI-Neufassungen bleiben, wegen „Alte Fassung“)
+    // „Zu prüfen“: alle Rezepte ohne Hinweis auf einmal abhaken. Bei KI-Neufassungen vorher fragen,
+    // weil danach die alte Fassung (Sicherheitskopie) weg ist.
     if (state.reviewOnly) {
-      const ok = Store.recipes().filter(r => r.review && !r.aiBefore && !window.RecipeImporter.reviewHints(r).length);
-      if (ok.length) frag.append(h('div', { class: 'notice dup-notice', id: 'reviewBulk' },
-        h('p', null, h('b', { text: ok.length === 1 ? '1 Rezept' : ok.length + ' Rezepte' }), ' ohne Hinweis – die App hat nichts Auffälliges gefunden.'),
-        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-primary', id: 'btnReviewBulk', onclick: () => {
-          try { Store.setReviewedMany(ok.map(r => r.id)); toast(ok.length + ' als geprüft markiert'); } catch (e) { toast(e.message); }
-        } }, 'Alle ' + ok.length + ' als geprüft markieren'))));
+      const isOk = r => r.review && !window.RecipeImporter.reviewHints({ ...r, aiBefore: null }).length;
+      const ok = Store.recipes().filter(isOk);
+      const withCopy = ok.filter(r => r.aiBefore).length;
+      const done = () => { try { Store.setReviewedMany(ok.map(r => r.id)); toast(ok.length + ' als geprüft markiert'); } catch (e) { toast(e.message); } };
+      if (ok.length) {
+        const row = h('div', { class: 'row' });
+        const normal = () => { row.textContent = ''; row.append(h('button', { type: 'button', class: 'btn btn-primary', id: 'btnReviewBulk', onclick: () => withCopy ? ask() : done() }, 'Alle ' + ok.length + ' als geprüft markieren')); };
+        const ask = () => {
+          row.textContent = '';
+          row.append(h('p', { class: 'confirm-text', text: withCopy === 1 ? 'Bei 1 Rezept hat die KI eine neue Fassung gemacht. Die alte Fassung (Sicherheitskopie) wird dabei weggeworfen. Trotzdem abhaken?' : 'Bei ' + withCopy + ' Rezepten hat die KI eine neue Fassung gemacht. Die alten Fassungen (Sicherheitskopien) werden dabei weggeworfen. Trotzdem abhaken?' }),
+            h('button', { type: 'button', class: 'btn', onclick: normal }, 'Abbrechen'),
+            h('button', { type: 'button', class: 'btn btn-primary', id: 'btnReviewBulkYes', onclick: done }, 'Ja, alle abhaken'));
+        };
+        normal();
+        frag.append(h('div', { class: 'notice dup-notice', id: 'reviewBulk' },
+          h('p', null, h('b', { text: ok.length === 1 ? '1 Rezept' : ok.length + ' Rezepte' }), ' ohne Hinweis – die App hat nichts Auffälliges gefunden.'), row));
+      }
     }
     // Hinweis: dasselbe Gericht mehrfach gespeichert
     const dupGroups = window.RecipeDupes.groups(Store.recipes());
