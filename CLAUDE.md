@@ -7,6 +7,7 @@
 - Aussehen ändern: immer Vorher/Nachher-Bilder vom gleichen Bildschirm nebeneinander zeigen und auf „Go“ warten.
 - Neue Design-Ideen: ZUERST schnelle Entwurfsbilder zeigen, erst nach „Go“ wirklich in die App einbauen (keine Arbeit in Ungewolltes stecken).
 - Design soll möglichst vielen gefallen, nicht nur der Nutzerin (ihr Partner gibt auch Rückmeldung).
+- Erst selbst prüfen, dann „fertig“ sagen: Jede Änderung nach dem Einbau in der echten App ansehen (Bildschirmfoto in Handy-Größe, hell und dunkel, mit echten Abläufen wie Speichern/Neuladen) und das Ergebnis mit der Absicht vergleichen. Was nicht selbst geprüft werden konnte (z. B. Server mit Anmeldung, echtes iPhone), ausdrücklich so sagen – nie als fertig melden.
 - Rot-Grün-Schwäche: kein Grün/Orange/Gelb als Unterscheidungsfarbe.
 - Vor jedem Commit: `./tools/alle-tests.sh <scratchpad>` muss „ALLE TESTS OK“ melden, dann `./tools/neue-version.sh`.
 
