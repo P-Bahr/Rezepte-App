@@ -617,9 +617,13 @@ details[open] > .help-summary .help-dot { background: var(--sel); color: var(--s
    Warmes Beige (hell) bzw. Espresso (dunkel), DM Serif Display für Titel und Rezeptnamen,
    weiche Karten und ein kurzes, sanftes Hereingleiten beim Öffnen. Die Schrift liegt im Projekt (keine Google-Server). */
 @font-face { font-family: "DM Serif Display"; src: url("../fonts/dm-serif-display.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("../fonts/dm-sans.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("../fonts/dm-sans-italic.woff2") format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
 @font-face { font-family: "DM Serif Display"; src: url("../fonts/dm-serif-display-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 :root {
   --serif: "DM Serif Display", Georgia, serif;
+  /* Passend zur DM Serif Display: ihre Schwester DM Sans für alle übrigen Texte */
+  --font: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --bg: #f6efe4; --surface: #fffaf3; --fg: #2a211a; --muted: #85776a; --line: #e6dccd;
   --chip: #ede3d4; --chip-fg: #2a211a; --tile-ph: #ede3d4;
   --accent: #3b2f26; --link: #2a211a; --sel: #3b2f26; --sel-fg: #fffaf3; --star: #3b2f26; --danger: #2a211a;
@@ -666,3 +670,8 @@ body.intro #grid > .tile:nth-child(6) { animation-delay: .25s; } body.intro #gri
 .titlebar .icon-only { background: var(--chip); border-radius: 50%; width: var(--touch); height: var(--touch); flex: none; }
 .titlebar { align-items: flex-end; }
 .titlebar-actions { align-items: center; padding-bottom: 4px; }
+body { font-size-adjust: none; }
+/* Schmale Handys: Titel etwas kleiner, damit Zahnrad und „Hinzufügen“ nie auf dem Wort liegen */
+.titlebar { flex-wrap: nowrap; }
+.title-wrap { min-width: 0; flex: 1 1 auto; }
+@media (max-width: 400px) { .titlebar h1 { font-size: 38px; } }
