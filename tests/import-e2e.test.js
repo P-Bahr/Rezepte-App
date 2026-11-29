@@ -66,7 +66,7 @@ const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, ser
   await ctx.exposeFunction('__fn', async body => JSON.stringify(await serve(JSON.parse(body))));
   await ctx.route('**/js/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
   // sync.js absichtlich verzögern: so wie bei langsamem Netz auf dem Handy
-  await ctx.route('**/js/sync.js', async r => { await new Promise(res => setTimeout(res, 400)); r.continue(); });
+  await ctx.route('**/js/sync.js*', async r => { await new Promise(res => setTimeout(res, 400)); r.continue(); });
   await ctx.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "window.APP_CONFIG={supabaseUrl:'https://t.example',supabaseKey:'k'};" }));
   // Pinterest-Pinnwand direkt vom Gerät (nachgebaut); unbekannte Pinnwand -> Fehler wie bei Pinterest
   const directBoard = [];

@@ -1,7 +1,8 @@
 /* Neue Version erkennen: Beim Öffnen (und beim Zurückkehren in die App) wird
    version.json ohne Zwischenspeicher abgefragt. Ist sie neuer als die laufende
-   Version, erscheint oben ein Hinweis mit "Jetzt laden"; erst beim Antippen werden
-   Seite, Skripte und Stile frisch geholt und die App neu geladen. */
+   Version, lädt die App sie gleich selbst (Seite frisch holen, neu laden). Ist gerade ein Fenster offen,
+   erscheint stattdessen ein Hinweis mit "Jetzt laden". Skripte und Stile tragen die Versionsnummer
+   im Namen (index.html), dadurch kommen nach dem Neuladen garantiert die neuen Dateien. */
 (function () {
   'use strict';
   const meta = document.querySelector('meta[name="app-version"]');
@@ -67,6 +68,8 @@
       try { tried = sessionStorage.getItem(TRIED); } catch (e) { /* egal */ }
       // Laden hat schon einmal nicht geholfen (Zwischenspeicher des Geräts) -> erklären statt wiederholen
       if (tried === latest) banner('Neue Version verfügbar, aber noch nicht geladen. Bitte die App schließen und in ein paar Minuten neu öffnen.');
+      // Beim Öffnen bzw. Zurückkehren: gleich selbst laden – außer es ist gerade ein Fenster offen (z. B. beim Bearbeiten)
+      else if (!manual && !document.querySelector('dialog[open]')) apply(latest);
       else banner('Neue Version verfügbar.', latest);
       return 'neu';
     } catch (e) { return 'offline'; } finally { busy = false; }

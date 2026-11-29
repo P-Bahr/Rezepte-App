@@ -28,6 +28,17 @@ const OUT = process.argv[2] || '.';
     assert(loads === 2, '„Jetzt laden“ lädt die App neu');
     assert(await up.isVisible('#updateBanner:has-text("noch nicht geladen")'), 'Hilft Neuladen nicht: Erklärung statt Endlosschleife');
     await uc.close();
+    // Beim Öffnen ist schon eine neuere Version da: die App lädt sie von selbst (einmal)
+    const ac = await b.newContext({ viewport: { width: 1024, height: 900 } });
+    await ac.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "window.APP_CONFIG = { supabaseUrl: '', supabaseKey: '' };" }));
+    await ac.route('**/version.json*', r => r.fulfill({ contentType: 'application/json', body: '{"version":"2099-01-01T00:00:00"}' }));
+    const ap = await ac.newPage();
+    let aLoads = 0; ap.on('load', () => aLoads++);
+    await ap.goto(URL); await ap.waitForTimeout(3000);
+    assert(aLoads === 2, 'Neue Version beim Öffnen: wird automatisch geladen (' + aLoads + '× geladen)');
+    assert(await ap.isVisible('#updateBanner:has-text("noch nicht geladen")'), 'Klappt es nicht sofort: Erklärung, keine Endlosschleife');
+    assert(await ap.evaluate(() => [...document.querySelectorAll('script[src^="js/app.js"]')].every(s => /\?v=/.test(s.getAttribute('src')))), 'Skripte werden mit Versionsnummer geladen');
+    await ac.close();
   }
 
   // Diese Tests prüfen die App ohne Online-Speicher (der hat eigene Tests)
