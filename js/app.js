@@ -2100,7 +2100,7 @@
     if (!el) return;
     if (!i) { el.hidden = true; return; }
     el.hidden = false;
-    el.textContent = i.left <= 0.005 ? '⚠︎ KI-Guthaben aufgebraucht' : (i.low ? '⚠︎ ' : '') + '≈ ' + i.imports.toLocaleString('de-DE') + ' KI-Importe übrig';
+    el.textContent = i.left <= 0.005 ? '⚠︎ KI-Guthaben aufgebraucht' : (i.low ? '⚠︎ ' : '') + '≈ ' + i.imports.toLocaleString('de-DE') + ' KI-Rezepte übrig';
     el.classList.toggle('low', i.low);
   }
   window.addEventListener('ki-guthaben', e => showAiLeft(e.detail));
@@ -2118,7 +2118,7 @@
         box.append(
           h('p', { class: 'budget-num' }, '≈ ' + money(i.left) + ' ', h('span', { class: 'hint', text: 'von ' + money(b.start) })),
           h('div', { class: 'budget-bar' }, h('div', { style: 'width:' + pct + '%' })),
-          h('p', { class: 'hint', text: 'Reicht für ≈ ' + i.imports.toLocaleString('de-DE') + ' KI-Importe' + (b.calls ? ' (bisher ' + b.calls + ' gezählt, im Schnitt ' + (i.avg * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Cent).' : '.') + ' Geschätzt – den genauen Stand zeigt die Anthropic-Seite.' }),
+          h('p', { class: 'hint', text: 'Reicht für ≈ ' + i.imports.toLocaleString('de-DE') + ' KI-Rezepte (Import oder Verbessern)' + (b.calls ? ' (bisher ' + b.calls + ' gezählt, im Schnitt ' + (i.avg * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Cent).' : '.') + ' Geschätzt – den genauen Stand zeigt die Anthropic-Seite.' }),
           h('div', { class: 'pick-actions' },
             h('a', { class: 'btn', id: 'budgetTopUp', href: BILLING_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Guthaben aufladen ↗'),
             h('button', { type: 'button', class: 'btn', id: 'btnBudgetEdit', onclick: () => draw(b, true) }, 'Neuen Stand eintragen')));

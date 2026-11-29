@@ -342,18 +342,18 @@ const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, ser
   assert(await p.isVisible('#aiBudget .budget-num:has-text("5,00 $")'), 'Einstellungen: Guthaben eingetragen (5 $)');
   assert((await p.getAttribute('#budgetTopUp', 'href')) === 'https://console.anthropic.com/settings/billing', 'Link „Guthaben aufladen“ führt zur Guthaben-Seite');
   await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
-  assert((await p.textContent('#aiLeft')) === '≈ 357 KI-Importe übrig', 'Startseite: ungefähre Zahl der übrigen Importe (' + (await p.textContent('#aiLeft')) + ')');
+  assert((await p.textContent('#aiLeft')) === '≈ 357 KI-Rezepte übrig', 'Startseite: ungefähre Zahl der übrigen Importe (' + (await p.textContent('#aiLeft')) + ')');
   // Alte Startseite ohne Platz für die Anzeige: App legt ihn selbst an
   await p.evaluate(() => document.getElementById('aiLeft').remove());
   await p.evaluate(() => window.dispatchEvent(new CustomEvent('ki-guthaben', { detail: { start: 5, spent: 0, calls: 0 } })));
-  assert(await p.isVisible('#aiLeft:has-text("KI-Importe übrig")'), 'Fehlt der Platz auf der Startseite, wird er angelegt');
+  assert(await p.isVisible('#aiLeft:has-text("KI-Rezepte übrig")'), 'Fehlt der Platz auf der Startseite, wird er angelegt');
   // KI liest den Beitragstext (wie Recipe Keeper); Erfundenes wird zum Prüfen markiert
   aiMode = 'on';
   await p.click('#btnImport'); await p.fill('#importUrl', 'https://www.tiktok.com/@koch/video/2');
   await p.click('dialog button[type=submit]'); await p.waitForSelector('#importNotice');
   assert(aiCalls.some(t => /250g nudeln/.test(t)), 'TikTok-Text geht an die KI');
   await p.waitForTimeout(300);
-  assert((await p.textContent('#aiLeft')) === '≈ 357 KI-Importe übrig' || /KI-Importe übrig/.test(await p.textContent('#aiLeft')), 'Nach dem Import wird die Anzeige aufgefrischt');
+  assert((await p.textContent('#aiLeft')) === '≈ 357 KI-Rezepte übrig' || /KI-Rezepte übrig/.test(await p.textContent('#aiLeft')), 'Nach dem Import wird die Anzeige aufgefrischt');
   assert(await p.inputValue('#fTitle') === 'One-Pot-Nudeln' && await p.inputValue('#fIngredients') === '250 g Nudeln\n1 Dose Tomaten\n1 TL Salz\n100 g Parmesan' && await p.inputValue('#fSteps') === 'Alles in einen Topf geben und 15 Minuten kochen.', 'KI: Name, Zutaten, Schritte übernommen');
   assert(await p.inputValue('#fMethod') === 'Kochen', 'Danach die eigenen Regeln: One Pot = Kochen');
   assert(await p.isVisible('#importNotice li:has-text("Steht so nicht im Originaltext") >> text=/Parmesan/'), 'Zutat, die nicht im Text steht: Prüf-Hinweis');
