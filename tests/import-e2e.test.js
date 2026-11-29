@@ -7,6 +7,8 @@ const assert = (c, m) => { if (!c) throw new Error('FEHLER: ' + m); console.log(
 const PAGES = {
   'https://www.chefkoch.de/rezepte/1/kaesespaetzle.html': `<html><head><meta property="og:image" content="https://img.example/k.jpg"><script type="application/ld+json">{"@type":"Recipe","name":"Allgäuer Käsespätzle","recipeYield":"4 Portionen","recipeIngredient":["500 g Mehl","5 Eier","1 TL Salz","300 g Bergkäse, gerieben","3 Zwiebeln"],"recipeInstructions":"Teig verrühren.\\nIn kochendes Salzwasser schaben.\\nMit Käse schichten.","recipeCategory":"Hauptspeise"}</script></head><body></body></html>`,
   'https://blog.example/ohne-rezept': '<html><head><title>Über mich</title></head><body><p>Hallo!</p></body></html>',
+  'https://backen.example/streuselkuchen': '<html><head><title>Apfel-Streuselkuchen</title></head><body><h1>Apfel-Streuselkuchen</h1><h2>Zutaten</h2><h3>Für den Teig</h3><ul><li>250 g Weizenmehl</li><li>125 g kalte Butter</li><li>1 Ei</li></ul><h3>Für den Belag</h3><ul><li>1 kg Äpfel</li></ul><h3>Für die Streusel</h3><ul><li>200 g Mehl</li><li>150 g Butter</li><li>1 TL Zimt</li></ul><h2>Zubereitung</h2><p>Teig kneten und aufs Blech.</p></body></html>',
+  'https://backen.example/streuselkuchen-kurz': '<html><body><h2>Zutaten</h2><h3>Für den Teig</h3><ul><li>250 g Mehl</li><li>125 g Butter</li><li>1 Ei</li></ul><h3>Für den Belag</h3><ul><li>1 kg Äpfel</li></ul><h3>Für die Streusel</h3><ul><li>200 g Mehl</li><li>150 g Butter</li><li>1 TL Zimt</li></ul><h2>Zubereitung</h2><p>Backen.</p></body></html>',
   'https://www.lecker.example/linsensuppe': `<html><head><script type="application/ld+json">{"@type":"Recipe","name":"Rote Linsensuppe","recipeIngredient":["250 g rote Linsen","1 Zwiebel","1 l Gemüsebrühe"],"recipeInstructions":"Zwiebel andünsten.\\nLinsen und Brühe dazugeben, 15 Minuten kochen."}</script></head><body></body></html>`
 };
 // Nachgebaute Antwort der Pinterest-Widget-Schnittstelle (Pinnwand mit 4 Pins, insgesamt 120)
@@ -476,6 +478,27 @@ const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, ser
   assert(left.join() === 'Halbes Rezept' && !(await p.isVisible('#btnReviewBulk')) && curry && !curry.aiBefore && curry.aiOutcome === 'passt', 'Danach bleibt nur das Rezept mit Hinweis übrig; Sicherheitskopie weg, KI-Fassung zählt als „Passt“');
   await p.evaluate(() => Store.recipes().filter(r => /Kartoffelgratin|Halbes Rezept|Linsencurry/.test(r.title)).forEach(r => Store.deleteRecipe(r.id)));
   await p.click('#btnReset').catch(() => {});
+
+  // Zwischenüberschriften bei gespeicherten Rezepten nachholen (kostenlos, ohne KI)
+  const kid2 = await p.evaluate(() => Store.saveRecipe({ title: 'Streuselkuchen kurz', course: 'Gebäck', method: 'Backen', sourceUrl: 'https://backen.example/streuselkuchen-kurz', ingredients: ['250 g Mehl', '125 g Butter', '1 Ei', '1 kg Äpfel'], steps: ['Backen.'] }).id);
+  const kid = await p.evaluate(() => Store.saveRecipe({ title: 'Apfel-Streuselkuchen', course: 'Gebäck', method: 'Backen', sourceUrl: 'https://backen.example/streuselkuchen', ingredients: ['250 g Mehl', '125 g Butter, kalt', '1 Ei', '1 kg Äpfel', '200 g Mehl', '150 g Butter', '1 TL Zimt'], steps: ['Backen.'] }).id);
+  const aiBefore = aiCalls.length;
+  await p.click('#btnCollections'); await p.waitForSelector('#btnHeads');
+  await p.click('#btnHeads'); await p.waitForSelector('#headsMsg:has-text("Fertig")', { timeout: 20000 });
+  const kIng = await p.evaluate(id => Store.recipe(id).ingredients, kid);
+  assert(JSON.stringify(kIng) === JSON.stringify(['Für den Teig:', '250 g Mehl', '125 g Butter, kalt', '1 Ei', 'Für den Belag:', '1 kg Äpfel', 'Für die Streusel:', '200 g Mehl', '150 g Butter', '1 TL Zimt']), 'Überschriften nachgeholt, eigene Zutaten unverändert: ' + kIng.join(' | '));
+  assert(aiCalls.length === aiBefore, 'Nachholen kostet nichts (keine KI)');
+  assert(await p.evaluate(id => !Store.recipe(id).review, kid), 'Nur Überschriften eingesetzt: nicht „Zu prüfen“');
+  assert(await p.isVisible('#headsMsg:has-text("2 Rezepte ergänzt (bei 1 fehlten auch Zutaten")'), 'Ergebnis wird genannt: ' + (await p.textContent('#headsMsg')));
+  const k2 = await p.evaluate(id => Store.recipe(id), kid2);
+  assert(k2.ingredients.length === 10 && k2.ingredients.includes('Für die Streusel:') && k2.review && k2.aiBefore.ingredients.length === 4, 'Fehlende Streusel-Zutaten ergänzt, „Zu prüfen“ mit alter Fassung: ' + k2.ingredients.join(' | '));
+  await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
+  await p.evaluate(id => window.RecipeApp.openDetail(id), kid2); await p.waitForSelector('#btnAiUndo');
+  assert(await p.isVisible('#reviewNotice li:has-text("Fehlende Zutaten aus dem Original ergänzt")'), 'Hinweis im Rezept sagt, was passiert ist');
+  await p.click('#btnAiUndo'); await p.waitForTimeout(300);
+  assert(await p.evaluate(id => Store.recipe(id).ingredients.length, kid2) === 4, '„Alte Fassung“ holt den vorherigen Stand zurück');
+  await p.click('dialog .icon-btn[aria-label=Schließen]').catch(() => {}); await p.waitForTimeout(200);
+  await p.evaluate(ids => ids.forEach(id => Store.deleteRecipe(id)), [kid, kid2]);
 
   // Kopfzeile auf dem Handy: keine seitliche Verschiebung
   assert(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, 'Kopfzeile passt aufs Handy');

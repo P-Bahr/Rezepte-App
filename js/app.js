@@ -2160,12 +2160,66 @@
     return h('div', { class: 'field examples' }, h('span', { class: 'label', text: 'Farbe' }), row,
       h('p', { class: 'hint', text: 'Färbt die Knöpfe, die ausgewählten Filter und die Flächen hinter den Symbolen. Gilt nur für dieses Gerät.' }));
   }
+  // Zwischenüberschriften („Für den Teig“) bei gespeicherten Rezepten nachholen – kostenlos, ohne KI:
+  // Seite bzw. Beitragstext neu holen, mit den eingebauten Regeln lesen, nur die Überschriften einsetzen.
+  const HEADS_DONE = 'rezepte.ueberschriftenGeprueft';
+  let headsRunning = false;
+  function headingsBox() {
+    const Y = window.RecipeSync, I = window.RecipeImporter, Sc = window.RecipeScale;
+    if (!Y || !Y.enabled || !Y.fetchPage || !Y.email()) return null;
+    let done = [];
+    try { done = JSON.parse(localStorage.getItem(HEADS_DONE) || '[]'); } catch (e) { done = []; }
+    const open = () => Store.recipes().filter(r => r.sourceUrl && !done.includes(r.id) && !(r.ingredients || []).some(l => Sc.isHeading(l)) && (r.ingredients || []).length >= 1);
+    const box = h('div', { class: 'field examples', id: 'headsBox' });
+    function draw(msg) {
+      box.textContent = '';
+      const list = open();
+      box.append(h('span', { class: 'label', text: 'Zwischenüberschriften nachholen' }));
+      if (msg) box.append(h('p', { class: 'hint', id: 'headsMsg', text: msg }));
+      if (!list.length) { if (!msg) box.append(h('p', { class: 'hint', text: 'Alle Rezepte mit Link sind schon geprüft.' })); return; }
+      box.append(h('p', { class: 'hint', text: 'Holt bei ' + list.length + ' gespeicherten Rezepten mit Link die Original-Seite noch einmal und setzt Überschriften wie „Für den Teig“ ein. Fehlen dabei Zutaten (z. B. alle für die Streusel), werden sie ergänzt und das Rezept kommt unter „Zu prüfen“. Deine eigenen Zeilen bleiben unverändert. Kostenlos (ohne KI). App dabei offen lassen.' }));
+      if (!headsRunning) box.append(h('div', { class: 'pick-actions' }, h('button', { type: 'button', class: 'btn btn-primary', id: 'btnHeads', onclick: run }, 'Jetzt nachholen (' + list.length + ')')));
+    }
+    const parsedOf = res => {
+      if (!res) return [];
+      if (res.kind === 'page') return I.fromText([res.title, res.text].filter(Boolean).join('\n'), {}).ingredients;
+      return I.fromText(res.text || '', {}).ingredients;
+    };
+    async function run() {
+      headsRunning = true;
+      const list = open(), queue = list.slice();
+      const st = { changed: 0, added: 0, none: 0, failed: 0, n: 0 };
+      draw('Läuft … 0 von ' + list.length);
+      const worker = async () => {
+        while (queue.length) {
+          const r = queue.shift();
+          try {
+            const res = await Y.fetchPage(r.sourceUrl);
+            const cur = Store.recipe(r.id);
+            const next = cur && I.insertHeadings(cur.ingredients, parsedOf(res));
+            if (next) { Store.setIngredients(r.id, next.list, next.added); st.changed++; if (next.added) st.added++; } else st.none++;
+            done.push(r.id);
+          } catch (e) { st.failed++; done.push(r.id); }
+          try { localStorage.setItem(HEADS_DONE, JSON.stringify(done)); } catch (e) { /* egal */ }
+          st.n++;
+          const m = box.querySelector('#headsMsg'); if (m) m.textContent = 'Läuft … ' + st.n + ' von ' + list.length;
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      headsRunning = false;
+      draw('Fertig: ' + st.changed + ' Rezept' + (st.changed === 1 ? '' : 'e') + ' ergänzt' + (st.added ? ' (bei ' + st.added + ' fehlten auch Zutaten – die stehen unter „Zu prüfen“)' : '') + ', ' + st.none + ' ohne Überschriften im Original' + (st.failed ? ', ' + st.failed + ' Seiten nicht mehr erreichbar' : '') + '.');
+      toast(st.changed + ' Rezepte mit Überschriften ergänzt');
+    }
+    draw(headsRunning ? 'Läuft gerade …' : '');
+    return box;
+  }
   function openSettings() {
     const content = h('div', { class: 'form' },
       aiProblemBox(),
       budgetBox(),
       colorBox(),
       aiRereadBox(),
+      headingsBox(),
       h('p', { class: 'hint', text: 'Die Sammlungen Ofen, Pfanne, Topf, Grill und Kalt ergeben sich automatisch aus der Zubereitung.' }),
       examplesBox(),
       linksBox(),

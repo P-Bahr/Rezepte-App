@@ -142,5 +142,12 @@ ok(JSON.stringify(I.aiUnsure(['1 Galiamelone', '200 g Joghurt', '1 Pck. Vanillez
   ok(!a.aiUnsure, 'Überschriften gelten nicht als erfundene Zutat');
   ok(window.RecipeScale.isHeading('Für die Streusel:') && !window.RecipeScale.isHeading('Salz und Pfeffer') && !window.RecipeScale.isHeading('Sauce: 200 ml'), 'Überschrift sicher erkannt');
 }
+{
+  const page = ['300 g Mehl', '60 g Zucker', '1 Ei', 'Für die Streusel:', '250', '300 g Mehl', '250 g Butter', 'Für die Glasur:', '250 g Puderzucker'];
+  const r = I.insertHeadings(['300 g Weizenmehl', '60 g Zucker', '1 Ei (Größe M)'], page);
+  ok(r && r.added === 3 && JSON.stringify(r.list) === JSON.stringify(['300 g Weizenmehl', '60 g Zucker', '1 Ei (Größe M)', 'Für die Streusel:', '300 g Mehl', '250 g Butter', 'Für die Glasur:', '250 g Puderzucker']), 'Nachholen: fehlende Gruppen ergänzt, eigene Zeilen wörtlich, Zahlenmüll weg: ' + JSON.stringify(r));
+  ok(I.insertHeadings(['300 g Mehl', '2 Bananen'], page) === null, 'Gespeicherte Zutat fehlt im Original: nichts ändern');
+  ok(I.insertHeadings(['300 g Mehl'], ['300 g Mehl', '1 Ei']) === null, 'Original ohne Überschriften: nichts ändern');
+}
 console.log(fail ? fail + ' Fehler' : 'Emoji-Prüfung ok');
 process.exit(fail ? 1 : 0);

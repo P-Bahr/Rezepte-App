@@ -473,7 +473,8 @@
     if (info.how === 'photo') hints.push('Vom Bildschirmfoto gelesen – vor allem die Mengen prüfen, die Texterkennung kann sich bei Zahlen vertun.');
     if (info.how === 'text') hints.push('Die Seite hatte keine Rezeptangaben – alles wurde aus dem Seitentext gelesen. Auf fehlende oder überzählige Zutaten und Schritte achten.');
     if (info.aiUnsure && info.aiUnsure.length) hints.push('Steht so nicht im Originaltext – bitte prüfen: ' + info.aiUnsure.join(', ') + '.');
-    if (r.aiBefore) hints.push('Von der KI neu gelesen – passt die neue Fassung? Sonst „Alte Fassung“ antippen.');
+    if (r.aiBefore && info.headsAdded) hints.push('Fehlende Zutaten aus dem Original ergänzt (mit Überschriften) – passt es? Sonst „Alte Fassung“ antippen.');
+    else if (r.aiBefore) hints.push('Von der KI neu gelesen – passt die neue Fassung? Sonst „Alte Fassung“ antippen.');
     if (info.aiRead) { /* von der KI gelesen: kein allgemeiner Hinweis nötig */ }
     else if (/^(pin|tiktok|social)$/.test(info.how || '')) hints.push('Aus einer Beitragsbeschreibung gelesen – prüfen, ob alle Zutaten und Schritte dabei sind.');
     if (ing.length < 3) hints.push(ing.length ? 'Nur ' + ing.length + ' Zutat' + (ing.length > 1 ? 'en' : '') + ' – fehlt etwas?' : 'Keine Zutaten gefunden.');
@@ -1034,7 +1035,7 @@
       if (/^\([^()]{2,60}\)$/.test(l)) { other.push(l.replace(/^\(|\)$/g, '')); continue; }
       // Zwischenüberschrift bei den Zutaten ("Für die Streusel:", auch mit Tippfehler "Fur die …") -> weiter Zutaten
       // Sie bleibt als eigene Zeile erhalten (z. B. „Für die Streusel:“), damit man weiß, was wohin gehört
-      if (/^(für|fur|fuer|for|zum|zur)\s+(?:den|die|das|the)?\s*[\p{L} -]{2,30}:$/iu.test(l) && (mode === 'ing' || ingredients.length)) { mode = 'ing'; ingredients.push(headingLine(l)); continue; }
+      if ((/^(für|fur|fuer|for|zum|zur)\s+(?:den|die|das|the)?\s*[\p{L} -]{2,30}:$/iu.test(l) || (mode === 'ing' && /^(für|fur|fuer|zum|zur)\s+(?:den|die|das)\s+[\p{L}-]+(?:\s+[\p{L}-]+)?$/iu.test(l))) && (mode === 'ing' || ingredients.length)) { mode = 'ing'; ingredients.push(headingLine(l)); continue; }
       if (/^(topping|toppings|deko|dekoration|garnitur|teig|boden|füllung|creme|soße|sauce|dressing|glasur|streusel|marinade|für das topping|für die soße|für den teig)\s*:?$/i.test(l) && (mode === 'ing' || ingredients.length)) { mode = 'ing'; ingredients.push(headingLine(l)); continue; }
       // Nummerierter Schritt nach einem Einschub -> wieder Zubereitung
       if (mode === 'other' && st.length && /^\d{1,2}[.)]\s/.test(l)) mode = 'step';
@@ -1196,6 +1197,30 @@
     const heads = list.filter(x => Sc.isHeading(x));
     if (heads.length === 1 && Sc.isHeading(list[0])) list.splice(0, 1);
     return list;
+  }
+
+  // Überschriften (und dabei fehlende Zutaten) aus einer neu gelesenen Fassung in eine gespeicherte Zutatenliste
+  // übernehmen. Gespeicherte Zeilen bleiben wörtlich (eigene Änderungen gehen nicht verloren). Klappt die Zuordnung
+  // nicht sicher (gespeicherte Zutat fehlt im Original), wird nichts geändert: null. Sonst { list, added }.
+  function insertHeadings(existing, parsed) {
+    if (!(existing || []).length || (existing || []).some(l => Sc.isHeading(l))) return null;
+    // Vergleich über gemeinsame Wörter („125 g Butter, kalt“ = „125 g kalte Butter“, „Mehl“ = „Weizenmehl“,
+    // „2 Eigelbe (Größe M)“ = „2 Eigelbe Größe M“); die feste Reihenfolge verhindert Fehlzuordnungen
+    const words = l => flat(String(Sc.parseIngredient(Sc.normalizeIngredient(l)).name || l)).split(' ').filter(w => w.length >= 2 && !/^(und|oder|mit|von|der|die|das|ein|eine|in|im|zum|zur|fur|nach|ca|evtl)$/.test(w));
+    const same = (a, b) => { const x = words(a), y = words(b); return x.some(w => y.some(v => w === v || (Math.min(w.length, v.length) >= 4 && (w.endsWith(v) || v.endsWith(w))))); };
+    const src = (parsed || []).filter(l => Sc.isHeading(l) || /\p{L}{2}/u.test(Sc.parseIngredient(l).name || ''));
+    if (!src.some(l => Sc.isHeading(l))) return null;
+    const out = [];
+    let k = 0, added = 0;
+    for (const l of src) {
+      if (Sc.isHeading(l)) { out.push(l); continue; }
+      if (k < existing.length && same(existing[k], l)) { out.push(existing[k++]); continue; }
+      out.push(l); added++;
+    }
+    if (k < existing.length) return null; // nicht alle gespeicherten Zutaten in der Reihenfolge gefunden
+    const list = tidyHeadings(out);
+    if (!list.some(l => Sc.isHeading(l))) return null;
+    return { list, added };
   }
 
   // ---------- KI-Ergebnis -> Entwurf ----------
@@ -1372,5 +1397,5 @@
 
   // Schritte aus einer anderen App: Nummern weg, leere weg, Erzählstil straffen, pro Satz ein Schritt
   const cleanSteps = list => splitSteps(arr(list).map(x => clean(x).replace(/^\d{1,2}[.)]\s*/, '')).filter(Boolean).map(tidyStep));
-  window.RecipeImporter = { aiExamples, recipeAsText, fromAi, aiUsable, aiUnsure, piecesUnit, SAVORY_BAKE, isClaimTitle, titleFromContent, tidyRecipe, fixSpelling, rebuild, socialText, stripSymbols, isSubheading, mainFor, cleanSteps, withGuesses, reviewHints, convertUnits, tidyTitle, validMain, boardSlug, boardFromWidget, loadBoard, cleanLink, findRecipe, steps, servingsFrom, fromPage, fromText, toDraft, guessCourse, guessMethod, guessMain, clean, cleanTitle, isFluffLine };
+  window.RecipeImporter = { insertHeadings, aiExamples, recipeAsText, fromAi, aiUsable, aiUnsure, piecesUnit, SAVORY_BAKE, isClaimTitle, titleFromContent, tidyRecipe, fixSpelling, rebuild, socialText, stripSymbols, isSubheading, mainFor, cleanSteps, withGuesses, reviewHints, convertUnits, tidyTitle, validMain, boardSlug, boardFromWidget, loadBoard, cleanLink, findRecipe, steps, servingsFrom, fromPage, fromText, toDraft, guessCourse, guessMethod, guessMain, clean, cleanTitle, isFluffLine };
 })();

@@ -371,6 +371,18 @@
       try { save(); } catch (e) { data.recipes = before; throw e; }
     },
 
+    // Zutatenliste ersetzen (z. B. nachgeholte Zwischenüberschriften); nichts sonst wird angefasst
+    // Mit zugefügten Zutaten: alte Fassung merken und unter „Zu prüfen“ zeigen
+    setIngredients(id, list, added) {
+      const before = data.recipes, now = new Date().toISOString();
+      data.recipes = before.map(x => {
+        if (x.id !== id) return x;
+        const n = { ...x, ingredients: cleanList(list).map(cleanIngredient).filter(Boolean), updatedAt: now };
+        if (added) { n.aiBefore = x.aiBefore || { ingredients: x.ingredients }; n.review = true; n.importInfo = { ...(x.importInfo || {}), headsAdded: true }; }
+        return n;
+      });
+      try { save(); } catch (e) { data.recipes = before; throw e; }
+    },
     // Viele auf einmal als geprüft markieren
     setReviewedMany(ids) {
       const set = new Set(ids), now = new Date().toISOString(), before = data.recipes;
