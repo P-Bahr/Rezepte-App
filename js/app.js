@@ -1999,11 +1999,12 @@
     const p = Y && Y.aiProblem && Y.aiProblem();
     if (!p) return null;
     const text = p.reason === 'credit'
-      ? 'Das Guthaben für die KI ist aufgebraucht. Rezepte werden solange mit den eingebauten Regeln gelesen. Zum Aufladen: console.anthropic.com öffnen → Billing → Guthaben kaufen.'
+      ? 'Das Guthaben für die KI ist aufgebraucht. Rezepte werden solange mit den eingebauten Regeln gelesen.'
       : p.reason === 'nokey'
       ? 'Im Online-Speicher ist kein KI-Schlüssel eingetragen. Rezepte werden solange mit den eingebauten Regeln gelesen.'
       : 'Der KI-Schlüssel ist abgelaufen oder ungültig. Rezepte werden solange mit den eingebauten Regeln gelesen. Neuen Schlüssel erstellen: console.anthropic.com öffnen → API Keys → Create Key, dann in Supabase unter Edge Functions → Secrets bei ANTHROPIC_API_KEY eintragen.';
-    return h('div', { class: 'notice', id: 'aiProblem' }, h('p', null, h('b', { text: 'KI-Import geht gerade nicht. ' }), text));
+    return h('div', { class: 'notice', id: 'aiProblem' }, h('p', null, h('b', { text: 'KI-Import geht gerade nicht. ' }), text),
+      p.reason === 'credit' ? h('div', { class: 'pick-actions' }, h('a', { class: 'btn btn-primary', href: 'https://console.anthropic.com/settings/billing', target: '_blank', rel: 'noopener noreferrer' }, 'Guthaben aufladen ↗')) : null);
   }
   // Einmal alle gespeicherten Rezepte von der KI neu lesen lassen (auf einem Gerät starten)
   let aiRunning = false;
@@ -2080,6 +2081,7 @@
   }
   // ---------- KI-Guthaben ----------
   const AVG_COST = 0.014; // $ je Import, solange noch nichts mitgezählt ist
+  const BILLING_URL = 'https://console.anthropic.com/settings/billing';
   function budgetInfo(b) {
     if (!b || b.start == null) return null;
     const left = Math.max(0, b.start - (b.spent || 0));
@@ -2087,7 +2089,12 @@
     return { left, avg, imports: Math.floor(left / avg), low: left < 1 };
   }
   function showAiLeft(b) {
-    const el = document.getElementById('aiLeft');
+    let el = document.getElementById('aiLeft');
+    // Fehlt der Platz (z. B. alte Startseite aus dem Zwischenspeicher), selbst anlegen
+    if (!el && $('#count')) {
+      el = h('button', { type: 'button', class: 'btn-link ai-left', id: 'aiLeft', hidden: true, onclick: () => { openSettings(); setTimeout(() => { const x = document.getElementById('aiBudget'); if (x) x.scrollIntoView({ block: 'start' }); }, 50); } });
+      $('#count').after(el);
+    }
     const i = budgetInfo(b);
     if (!el) return;
     if (!i) { el.hidden = true; return; }
@@ -2110,13 +2117,16 @@
         box.append(
           h('p', { class: 'budget-num' }, '≈ ' + money(i.left) + ' ', h('span', { class: 'hint', text: 'von ' + money(b.start) })),
           h('div', { class: 'budget-bar' }, h('div', { style: 'width:' + pct + '%' })),
-          h('p', { class: 'hint', text: 'Reicht für ≈ ' + i.imports.toLocaleString('de-DE') + ' KI-Importe' + (b.calls ? ' (bisher ' + b.calls + ' gezählt, im Schnitt ' + (i.avg * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Cent).' : '.') + ' Geschätzt – den genauen Stand zeigt console.anthropic.com → Billing.' }),
-          h('div', { class: 'pick-actions' }, h('button', { type: 'button', class: 'btn', id: 'btnBudgetEdit', onclick: () => draw(b, true) }, 'Neuen Stand eintragen')));
+          h('p', { class: 'hint', text: 'Reicht für ≈ ' + i.imports.toLocaleString('de-DE') + ' KI-Importe' + (b.calls ? ' (bisher ' + b.calls + ' gezählt, im Schnitt ' + (i.avg * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Cent).' : '.') + ' Geschätzt – den genauen Stand zeigt die Anthropic-Seite.' }),
+          h('div', { class: 'pick-actions' },
+            h('a', { class: 'btn', id: 'budgetTopUp', href: BILLING_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Guthaben aufladen ↗'),
+            h('button', { type: 'button', class: 'btn', id: 'btnBudgetEdit', onclick: () => draw(b, true) }, 'Neuen Stand eintragen')));
         return;
       }
       const inp = h('input', { type: 'number', class: 'num', id: 'budgetAmount', min: '0', step: '0.01', inputmode: 'decimal', placeholder: 'z. B. 5', value: b && b.start != null ? String(Math.round((i ? i.left : b.start) * 100) / 100) : '' });
       const err = h('p', { class: 'form-error', hidden: true });
-      box.append(h('p', { class: 'hint', text: 'Trag ein, wie viel Guthaben du bei Anthropic gerade hast (console.anthropic.com → Billing, in Dollar). Ab dann zählt die App jeden KI-Import mit.' }),
+      box.append(h('p', { class: 'hint' }, 'Trag ein, wie viel Guthaben du bei Anthropic gerade hast (in Dollar, steht auf der ',
+          h('a', { href: BILLING_URL, target: '_blank', rel: 'noopener noreferrer', class: 'source-link', text: 'Guthaben-Seite ↗' }), '). Ab dann zählt die App jeden KI-Import mit.'),
         h('div', { class: 'size-row' }, inp, h('span', { text: '$' })), err,
         h('div', { class: 'pick-actions' },
           b && b.start != null ? h('button', { type: 'button', class: 'btn', onclick: () => draw(b) }, 'Abbrechen') : null,

@@ -340,8 +340,13 @@ const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, ser
   await p.click('#btnCollections'); await p.waitForSelector('#budgetAmount');
   await p.fill('#budgetAmount', '5'); await p.click('#btnBudgetSave'); await p.waitForTimeout(300);
   assert(await p.isVisible('#aiBudget .budget-num:has-text("5,00 $")'), 'Einstellungen: Guthaben eingetragen (5 $)');
+  assert((await p.getAttribute('#budgetTopUp', 'href')) === 'https://console.anthropic.com/settings/billing', 'Link „Guthaben aufladen“ führt zur Guthaben-Seite');
   await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
   assert((await p.textContent('#aiLeft')) === '≈ 357 KI-Importe übrig', 'Startseite: ungefähre Zahl der übrigen Importe (' + (await p.textContent('#aiLeft')) + ')');
+  // Alte Startseite ohne Platz für die Anzeige: App legt ihn selbst an
+  await p.evaluate(() => document.getElementById('aiLeft').remove());
+  await p.evaluate(() => window.dispatchEvent(new CustomEvent('ki-guthaben', { detail: { start: 5, spent: 0, calls: 0 } })));
+  assert(await p.isVisible('#aiLeft:has-text("KI-Importe übrig")'), 'Fehlt der Platz auf der Startseite, wird er angelegt');
   // KI liest den Beitragstext (wie Recipe Keeper); Erfundenes wird zum Prüfen markiert
   aiMode = 'on';
   await p.click('#btnImport'); await p.fill('#importUrl', 'https://www.tiktok.com/@koch/video/2');
