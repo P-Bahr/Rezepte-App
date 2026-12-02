@@ -342,7 +342,10 @@ dialog::backdrop { background: var(--backdrop); }
 .related { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .related-label { font-size: 15px; color: var(--muted); }
 .related .btn { color: var(--link); font-weight: 600; }
-.related .chev { font-size: 22px; line-height: 1; margin-left: 4px; }
+.related .chev { font-size: 17px; line-height: 1; margin-left: 2px; }
+/* eigenes Rezept: gleich groß wie die anderen Vorschläge, Tippfläche unsichtbar vergrößert */
+.related .related-btn { min-height: 0; padding: 4px 12px; font-size: 15px; font-weight: 500; border-radius: 16px; background: var(--chip); border-color: transparent; position: relative; }
+.related .related-btn::after { content: ''; position: absolute; inset: -8px 0; }
 
 /* Formular */
 .form { display: grid; gap: 16px; }
