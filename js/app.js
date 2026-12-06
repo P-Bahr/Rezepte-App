@@ -189,7 +189,8 @@
       ingFocus = true; render();
     };
     function update() {
-      const q = input.value.trim();
+      // "TK", "tiefgekühlt", "gefroren" überspringen: die Rezepte nennen meist nur die Zutat selbst
+      const q = input.value.replace(/(^|[\s-])(tk|tiefgekühlte?[rsn]?|tiefkühl|gefrorene?[rsn]?)(?=[\s-]|$)/gi, ' ').replace(/^[\s-]+/, '').trim();
       suggest.textContent = '';
       if (!q) { suggest.hidden = true; return; }
       const qs = I.stem(q), ql = q.toLowerCase();

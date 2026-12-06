@@ -258,6 +258,9 @@ const OUT = process.argv[2] || '.';
       Store.saveRecipe({ title: 'Testpfanne A', ingredients: ['500 g Rinderhackfleisch', '2 rote Paprikaschoten', '1 Zwiebel'], steps: ['Braten.'] }).id,
       Store.saveRecipe({ title: 'Testpfanne B', ingredients: ['300 g Hackfleisch', '1 TL Paprikapulver'], steps: ['Braten.'] }).id,
       Store.saveRecipe({ title: 'Testsalat C', ingredients: ['1 Paprika (gelb)', '1 Gurke'], steps: ['Schneiden.'] }).id]);
+    await p.fill('#ingInput', 'TK hack');
+    await p.waitForSelector('#ingSuggest .chip');
+    assert((await p.textContent('#ingSuggest .chip')).startsWith('Hackfleisch'), '„TK“ wird im Zutatenfeld übersprungen');
     await p.fill('#ingInput', 'hack');
     await p.waitForSelector('#ingSuggest .chip');
     const sug = await p.$$eval('#ingSuggest .chip', e => e.map(x => x.textContent));
