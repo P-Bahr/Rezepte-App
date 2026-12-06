@@ -877,7 +877,9 @@
     const norm = x => String(x).toLowerCase().replace(/[^a-zäöüß]/g, '');
     const own = idea => {
       const key = norm(idea.split(' ').pop());
-      return key.length >= 4 ? Store.recipes().find(x => x.id !== r.id && norm(x.title).includes(key)) : null;
+      // nur im Hauptteil des Namens suchen: "Hähnchenbrust in Zitronen-Sahne" ist kein Sahne-Rezept
+      const head = t => norm(String(t).split(/\s(?:in|im|mit|auf|vom|von|und|an|am|nach|aus|zu|zum|zur|für)\s/i)[0]);
+      return key.length >= 4 ? Store.recipes().find(x => x.id !== r.id && head(x.title).includes(key)) : null;
     };
     return h('div', { class: 'related', id: 'pairings' }, h('span', { class: 'related-label', text: 'Passt dazu:' }),
       ideas.map(idea => {

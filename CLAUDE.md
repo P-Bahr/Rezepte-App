@@ -3,6 +3,7 @@
 ## Zusammenarbeit
 - Deutsch, einfache Worte, genaue Tipp-Anleitungen, keine Fachbegriffe. Kurz, aber über alles Wichtige informieren.
 - Vor größeren Änderungen fragen. Nur bauen, was gewünscht ist; eigene Ideen vorher vorschlagen.
+- Antworten KURZ halten: wenig Text, kurze Sätze, nur das Nötigste (Nutzerin liest und versteht sonst nicht alles gleichzeitig). Lieber nachfragen als lang erklären.
 - Kurz fassen (aber verständlich). Lieber vorher Rückfragen stellen (Ziel, Umfang, Sonderfälle), statt loszulegen und später korrigieren zu müssen.
 - Rechtzeitig auffällig Bescheid geben, wann ein guter Zeitpunkt zum Komprimieren ist: Zeile mit 🟥 und **`/compact`**.
 - Funktion vor Aussehen. Touch-Flächen mindestens 44 pt, Text 17 pt.
