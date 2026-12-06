@@ -19,11 +19,14 @@
   }
 
   // Ausdrückliche Zeitangaben in einem Schritt (bei "20-25 Minuten" zählt der höhere Wert)
+  // "10 Minuten vor Ende der Garzeit", "in den letzten 5 Minuten": liegt in einer schon gezählten Zeit
+  const INSIDE = /^\s*(vor\s+(dem\s+)?(ende|schluss|garende|backende|ablauf))/i;
   function explicitMinutes(step) {
     let total = 0;
     let m;
     DURATION.lastIndex = 0;
     while ((m = DURATION.exec(step))) {
+      if (INSIDE.test(step.slice(m.index + m[0].length)) || /(letzten|restlichen)\s*$/i.test(step.slice(0, m.index))) continue;
       const v = Math.max(num(m[1]), m[2] ? num(m[2]) : 0);
       total += /^(st|h)/i.test(m[3]) ? v * 60 : v;
     }
@@ -36,6 +39,8 @@
   const BOIL = /(koch|köchel|garen|blanchier)/i;
   const MIX = /(rühr|misch|verquirl|unterheb|pürier|mix|knet|verteil|abschmeck|würz|anricht|servier|bestreu|bestreich|füll|leg|geben)/i;
   const PARALLEL = /(vorheiz)/i;
+  // Wartezeit, in der man nebenher schneiden kann (köcheln, backen, ruhen …)
+  const PASSIVE = /(köchel|koch|back|gar|zieh|ruh|quell|gehen\s+lass|abkühl|marinier|simmer)/i;
   const GENERIC_PRODUCE = /(gemüse|obst|kräuter|zutaten|früchte)/i;
 
   // Hauptwort einer Zutat: "2 rote Zwiebeln" -> "zwiebeln"
@@ -74,26 +79,41 @@
     const items = ingredients.map(line => ({ line, noun: ingredientNoun(line) })).filter(x => x.noun.length >= 3);
     let total = Math.ceil(ingredients.length / 4); // Zutaten bereitstellen
     let overnight = false;
+    let waiting = 0;        // Minuten Wartezeit, die noch für Schneidearbeit frei sind
+    let seen = [];          // Wörter aus früheren Schritten
+    let before = [];        // Wörter aus den Schritten bis zum Beginn der Wartezeit
 
     for (const step of steps) {
       if (/über\s+nacht/i.test(step)) overnight = true;
       const explicit = explicitMinutes(step);
-      let est = 0;
+      let est = 0, freed = 0;
+      const words = S.words(step);
+      const inWords = (ws, noun) => ws.some(w => w === noun || (noun.length >= 5 && (w.startsWith(noun.slice(0, -1)) || noun.startsWith(w) && w.length >= 4)));
+      // "10 Minuten vor Ende der Garzeit …": geschieht während der schon gezählten Kochzeit
+      const during = waiting > 0 && /vor\s+(dem\s+)?(ende|schluss|garende|backende|ablauf)|(letzten|restlichen)\s+\d/i.test(step);
       if (CUT.test(step)) {
-        const words = S.words(step);
-        const hit = items.filter(({ noun }) => words.some(w => w === noun || (noun.length >= 5 && (w.startsWith(noun.slice(0, -1)) || noun.startsWith(w) && w.length >= 4))));
+        let hit = items.filter(({ noun }) => inWords(words, noun));
+        // Was schon im Topf ist, wird in so einem Schritt nicht mehr geschnitten
+        if (during) hit = hit.filter(({ noun }) => !inWords(before, noun));
+        // Zutaten, die erst jetzt dazukommen, kann man schneiden, während vorher etwas köchelt oder backt
+        const fresh = waiting ? hit.filter(({ noun }) => !inWords(before, noun)) : [];
+        freed = Math.min(waiting, fresh.reduce((sum, x) => sum + cutMinutes(x.line), 0));
+        waiting -= freed;
+        est -= freed;
         if (hit.length) est += hit.reduce((sum, x) => sum + cutMinutes(x.line), 0);
         else if (GENERIC_PRODUCE.test(step)) est += ingredients.filter(isCountable).reduce((sum, l) => sum + cutMinutes(l), 0) || 6;
-        else est += 3;
+        else if (!during) est += 3;
       }
-      if (!explicit) {
+      if (!explicit && !during) {
         if (MELT.test(step)) est += 5;
         else if (FRY.test(step)) est += 8;
         else if (BOIL.test(step)) est += 10;
         else if (PARALLEL.test(step) && est === 0) est += 0;
-        else if (MIX.test(step) || est === 0) est += 2;
+        else if (MIX.test(step) || (est === 0 && !freed)) est += 2;
       }
       total += explicit + est;
+      seen = seen.concat(words);
+      if (explicit >= 15 && PASSIVE.test(step)) { waiting += explicit; before = seen; }
     }
     return { minutes: Math.max(5, Math.ceil(total / 5) * 5), overnight };
   }
