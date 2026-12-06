@@ -885,12 +885,25 @@
       const head = t => norm(String(t).split(/\s(?:in|im|mit|auf|vom|von|und|an|am|nach|aus|zu|zum|zur|für)\s/i)[0]);
       return key.length >= 4 ? Store.recipes().find(x => x.id !== r.id && head(x.title).endsWith(key)) : null;
     };
-    return h('div', { class: 'related', id: 'pairings' }, h('span', { class: 'related-label', text: 'Passt dazu:' }),
-      ideas.map(idea => {
-        const o = own(idea);
-        return o ? h('button', { type: 'button', class: 'btn related-btn', onclick: () => openDetail(o.id) }, idea, h('span', { class: 'chev', 'aria-hidden': 'true', text: '›' }))
-          : h('span', { class: 'tag pairing', text: idea });
-      }));
+    // Ohne eigenes Rezept: Antippen klappt eine kurze Anleitung auf (immer nur eine offen)
+    const box = h('div', { class: 'related', id: 'pairings' }, h('span', { class: 'related-label', text: 'Passt dazu:' }));
+    let openTip = null;
+    ideas.forEach(idea => {
+      const o = own(idea);
+      const tip = window.RecipePairings.tip ? window.RecipePairings.tip(idea) : '';
+      if (o) { box.append(h('button', { type: 'button', class: 'btn related-btn', onclick: () => openDetail(o.id) }, idea, h('span', { class: 'chev', 'aria-hidden': 'true', text: '›' }))); return; }
+      if (!tip) { box.append(h('span', { class: 'tag pairing', text: idea })); return; }
+      const panel = h('div', { class: 'pairing-tip', hidden: true }, h('b', { text: 'So geht’s: ' }), tip);
+      const btn = h('button', { type: 'button', class: 'tag pairing pairing-btn', 'aria-expanded': 'false' }, idea, h('span', { class: 'chev', 'aria-hidden': 'true', text: '▾' }));
+      const show = on => { panel.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+      btn.addEventListener('click', () => {
+        const on = panel.hidden;
+        if (openTip && openTip !== show) openTip(false);
+        show(on); openTip = on ? show : null;
+      });
+      box.append(btn, panel);
+    });
+    return box;
   }
 
   // ---------- Zutaten mit Reglern ----------

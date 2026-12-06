@@ -69,5 +69,53 @@
     return out.slice(0, 3);
   }
 
-  window.RecipePairings = { suggest };
+  // Kurze Anleitung zu jeder Idee (erscheint beim Antippen, wenn es kein eigenes Rezept dazu gibt)
+  const TIPS = {
+    'frisches Brot': 'Brot oder Brötchen beim Bäcker holen. Aufbacken: 5 Min. bei 200 °C im Ofen.',
+    'Croutons': '2 Scheiben Brot würfeln, in 2 EL Öl oder Butter bei mittlerer Hitze ca. 5 Min. goldbraun rösten, leicht salzen. Erst kurz vor dem Essen auf die Suppe geben.',
+    'Wiener Würstchen': 'Würstchen ca. 5 Min. in heißem, nicht kochendem Wasser ziehen lassen (sonst platzen sie).',
+    'Speckwürfel': 'Speckwürfel ohne Öl in der Pfanne ca. 5 Min. knusprig braten. Auf Küchenpapier abtropfen lassen und darüberstreuen.',
+    'Frikadellen': '500 g Hackfleisch, 1 Ei, 1 eingeweichtes Brötchen, 1 gehackte Zwiebel, Salz, Pfeffer und Senf verkneten. Flache Bällchen formen und in Öl je Seite ca. 5 Min. braten.',
+    'Schnitzel': 'Schnitzel flach klopfen, salzen. Erst in Mehl, dann in verquirltem Ei, dann in Paniermehl wenden. In reichlich Öl je Seite ca. 3 Min. goldbraun braten.',
+    'Bratwurst': 'Bratwurst in etwas Öl bei mittlerer Hitze ca. 10 Min. rundum braten, öfter wenden.',
+    'Baguette': 'Baguette aufbacken: 5 Min. bei 200 °C im Ofen. In Scheiben schneiden und dazu reichen.',
+    'Feta': 'Feta zerbröseln und darüberstreuen.',
+    'gebratene Hähnchenstreifen': 'Hähnchenbrust in Streifen schneiden, salzen und pfeffern. In etwas Öl bei starker Hitze ca. 5–6 Min. rundum braten, bis innen nichts mehr rosa ist.',
+    'Hähnchenstreifen': 'Hähnchenbrust in Streifen schneiden, salzen und pfeffern. In etwas Öl bei starker Hitze ca. 5–6 Min. rundum braten, bis innen nichts mehr rosa ist.',
+    'frische Beeren': 'Beeren kurz abbrausen und abtropfen lassen. Tiefgekühlte bei Zimmertemperatur ca. 30 Min. auftauen lassen. Darübergeben.',
+    'gehackte Nüsse': 'Eine Handvoll Nüsse grob hacken und ohne Öl in der Pfanne ca. 3 Min. rösten, bis sie duften. Darüberstreuen.',
+    'Joghurt': 'Einen Klecks Naturjoghurt daraufgeben, nach Wunsch mit etwas Honig.',
+    'Kräuterquark': '250 g Quark mit 2–3 EL Milch glatt rühren. 2 EL gehackte Kräuter (z. B. Schnittlauch, TK-Kräuter), Salz und Pfeffer unterrühren.',
+    'Tomaten': 'Tomaten waschen, in Scheiben schneiden, leicht salzen und pfeffern.',
+    'Schinken': 'Gekochten Schinken in Scheiben dazulegen.',
+    'Spiegelei': 'Etwas Butter oder Öl in der Pfanne erhitzen, Ei hineinschlagen und bei mittlerer Hitze ca. 4 Min. braten, bis das Eiweiß fest ist. Salzen.',
+    'Vanilleeis': 'Eis ca. 5 Min. vorher aus dem Gefrierfach nehmen, dann lässt es sich leichter portionieren. Eine Kugel dazugeben.',
+    'geschlagene Sahne': '200 ml gut gekühlte Sahne mit 1 Päckchen Vanillezucker mit dem Mixer ca. 3 Min. steif schlagen. Nicht zu lange, sonst wird Butter daraus. Kurz vor dem Essen daraufgeben.',
+    'Schlagsahne': '200 ml gut gekühlte Sahne mit 1 Päckchen Vanillezucker mit dem Mixer ca. 3 Min. steif schlagen. Nicht zu lange, sonst wird Butter daraus.',
+    'Butter': 'Butter ca. 15 Min. vorher aus dem Kühlschrank nehmen, dann lässt sie sich gut streichen.',
+    'Kaffee': 'Frisch gebrühter Kaffee passt gut zu Gebäck.',
+    'Kakao': 'Milch erwärmen (nicht kochen), 1–2 TL Kakaopulver je Tasse einrühren.',
+    'Rote Grütze': 'Fertig im Kühlregal. Selbst gemacht: 500 g gemischte Beeren mit 50 g Zucker aufkochen, 2 EL Speisestärke in etwas Wasser anrühren, einrühren, kurz aufkochen und abkühlen lassen.',
+    'Apfelstrudel': 'Am einfachsten fertig aus dem Tiefkühlregal: nach Packungsangabe ca. 40 Min. backen und warm servieren.',
+    'Dampfnudeln': 'Gibt es fertig im Kühlregal. Nach Packungsangabe im Topf mit Deckel garen, warm servieren.',
+    'Gemüsesticks': 'Karotten, Gurke und Paprika waschen, schälen wo nötig und in fingerlange Stifte schneiden.',
+    'Nachos': 'Nachos aus der Tüte. Mit geriebenem Käse bestreut ca. 5 Min. bei 200 °C überbacken, wenn man mag.',
+    'Nudeln': 'Reichlich Wasser mit Salz aufkochen, Nudeln nach Packungsangabe (meist 8–10 Min.) kochen, abgießen. Pro Person ca. 100–125 g.',
+    'Bruschetta': 'Baguette in Scheiben rösten, mit Knoblauch einreiben. Gewürfelte Tomaten mit Olivenöl, Salz und Basilikum mischen und daraufgeben.',
+    'Kartoffeln': 'Kartoffeln schälen, halbieren und in Salzwasser ca. 20 Min. kochen, bis ein Messer leicht hineingleitet. Pro Person ca. 200 g.',
+    'Salzkartoffeln': 'Kartoffeln schälen, halbieren und in Salzwasser ca. 20 Min. kochen, bis ein Messer leicht hineingleitet. Pro Person ca. 200 g.',
+    'Knödel': 'Am einfachsten fertige Knödel (Kochbeutel oder Kühlregal). In leicht siedendem Salzwasser nach Packungsangabe ca. 15–20 Min. ziehen lassen, nicht sprudelnd kochen.',
+    'Spätzle': 'Fertige Spätzle aus dem Kühlregal in etwas Butter ca. 5 Min. in der Pfanne schwenken.',
+    'Schinkenwürfel': 'Schinkenwürfel ohne Öl in der Pfanne ca. 4 Min. anbraten und unterheben oder darüberstreuen.',
+    'angebratene Wiener': 'Wiener in Scheiben schneiden und in etwas Öl ca. 4 Min. braten, bis sie leicht braun sind.',
+    'Garnelen': 'Aufgetaute Garnelen trocken tupfen, in etwas Öl mit Knoblauch ca. 3 Min. braten, bis sie rosa sind. Salzen.',
+    'Reis': 'Reis mit der doppelten Menge Wasser und etwas Salz aufkochen, dann zugedeckt bei kleinster Hitze ca. 15 Min. quellen lassen. Pro Person ca. 75 g.',
+    'Naan-Brot': 'Fertiges Naan-Brot ohne Öl in der Pfanne je Seite ca. 1 Min. erwärmen.',
+    'Kartoffelsalat': 'Fertig aus dem Kühlregal. Selbst gemacht: 1 kg gekochte Kartoffeln in Scheiben, mit 250 ml warmer Brühe, 1 gehackten Zwiebel, 3 EL Essig, 3 EL Öl, Salz und Pfeffer mischen, 30 Min. ziehen lassen.',
+    'Bratkartoffeln': 'Gekochte Kartoffeln vom Vortag in Scheiben schneiden. In reichlich Öl ca. 15 Min. braten, erst wenden, wenn sie unten braun sind. Zum Schluss Zwiebeln dazu, salzen.',
+    'Pommes': 'TK-Pommes auf einem Blech mit Backpapier verteilen und nach Packungsangabe ca. 20 Min. bei 220 °C backen (Heißluftfritteuse: ca. 15 Min., 200 °C). Salzen.',
+    'grüner Salat': 'Salat waschen, trocken schleudern, zupfen. Dressing: 3 EL Öl, 2 EL Essig, 1 TL Senf, 1 Prise Zucker, Salz und Pfeffer verrühren. Erst kurz vor dem Essen mischen.'
+  };
+
+  window.RecipePairings = { suggest, tip: idea => TIPS[idea] || '' };
 })();

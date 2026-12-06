@@ -346,6 +346,13 @@ dialog::backdrop { background: var(--backdrop); }
 /* eigenes Rezept: gleich groß wie die anderen Vorschläge, Tippfläche unsichtbar vergrößert */
 .related .related-btn { min-height: 0; padding: 4px 12px; font-size: 15px; font-weight: 500; border-radius: 16px; background: var(--chip); border-color: transparent; position: relative; }
 .related .related-btn::after { content: ''; position: absolute; inset: -8px 0; }
+/* Idee ohne eigenes Rezept: antippen zeigt kurze Anleitung */
+.related .pairing-btn { border: 0; font: inherit; font-size: 15px; cursor: pointer; position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.related .pairing-btn::after { content: ''; position: absolute; inset: -8px 0; }
+.related .pairing-btn .chev { font-size: 13px; margin-left: 2px; }
+.related .pairing-btn[aria-expanded="true"] { background: var(--fg); color: var(--bg); }
+.related .pairing-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.pairing-tip { flex-basis: 100%; padding: 12px 14px; border-radius: 14px; background: var(--chip); color: var(--chip-fg); font-size: 17px; line-height: 1.4; }
 
 /* Formular */
 .form { display: grid; gap: 16px; }
