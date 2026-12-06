@@ -741,6 +741,7 @@
         h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Schließen', onclick: onClose }, '×')));
   }
 
+  let detailAmount = null; // gerade eingestellte Personenzahl im offenen Rezept (für den Favoriten)
   function favButton(id) {
     const btn = h('button', { type: 'button', class: 'icon-btn fav-btn' });
     const show = () => {
@@ -750,7 +751,7 @@
       btn.setAttribute('aria-label', on ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen');
     };
     btn.addEventListener('click', () => {
-      try { const on = Store.toggleFavorite(id); show(); toast(on ? 'Zu Favoriten hinzugefügt' : 'Aus Favoriten entfernt'); }
+      try { const on = Store.toggleFavorite(id, detailAmount); show(); toast(on ? 'Zu Favoriten hinzugefügt' : 'Aus Favoriten entfernt'); }
       catch (e) { toast(e.message); }
     });
     show();
@@ -902,6 +903,7 @@
     const F = window.RecipeForms;
     const base = r.servings;
     const unit = F.normalizeUnit(r.servingsUnit);
+    detailAmount = null;
     const section = h('section', { class: 'ingredients' });
     const list = h('ul');
     const controls = h('div', { class: 'ing-controls' });
@@ -937,7 +939,7 @@
       };
     } else if (base) {
       // Personen starten immer bei 4, Blech-Rezepte bei 1 Blech, Stück/Kastenform bei ihrer eigenen Menge
-      let target = unit === 'Personen' ? 4 : unit === 'Blech' ? 1 : base;
+      let target = r.favorite && r.favAmount > 0 ? r.favAmount : unit === 'Personen' ? 4 : unit === 'Blech' ? 1 : base;
       const count = stepper('Menge', () => { target = Math.max(1, Math.ceil(target - 1e-9) - 1); update(); },
         () => { target = Math.floor(target + 1e-9) + 1; update(); });
       controls.append(count.el);
@@ -963,6 +965,7 @@
       factor = () => target / base * glassFactor();
       refresh = () => {
         count.value.textContent = Sc.servingsLabel(target, unit);
+        detailAmount = target;
         count.minus.disabled = target <= 1;
         glassRefresh();
       };

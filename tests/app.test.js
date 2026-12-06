@@ -428,6 +428,16 @@ const OUT = process.argv[2] || '.';
   await p.fill('#q', 'ofengemuse'); await p.click('.tile'); await p.waitForTimeout(200);
   assert(await p.locator('dialog .related .btn').count() === 0, 'Passt dazu: keine falschen Verweise (Ofengemüse)');
   await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
+  // Favorit merkt sich die eingestellte Personenzahl
+  await p.evaluate(() => window.RecipeApp.openDetail(Store.recipes().find(r => /Ofenkartoffeln/.test(r.title)).id)); await p.waitForTimeout(200);
+  await p.click('[aria-label="Menge: weniger"]'); await p.click('[aria-label="Menge: weniger"]');
+  await p.click('dialog .fav-btn'); await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
+  await p.evaluate(() => window.RecipeApp.openDetail(Store.recipes().find(r => /Ofenkartoffeln/.test(r.title)).id)); await p.waitForTimeout(200);
+  assert(/^2 Personen/.test(await p.textContent('dialog .stepper-value')), 'Favorit öffnet mit gemerkter Personenzahl: ' + await p.textContent('dialog .stepper-value'));
+  await p.click('dialog .fav-btn'); await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
+  await p.evaluate(() => window.RecipeApp.openDetail(Store.recipes().find(r => /Ofenkartoffeln/.test(r.title)).id)); await p.waitForTimeout(200);
+  assert(/^4 Personen/.test(await p.textContent('dialog .stepper-value')), 'Kein Favorit mehr: wieder 4 Personen');
+  await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
   // Favoriten
   const favChip = () => p.textContent('.facet:has-text("Sammlung") .chip >> nth=0');
   assert((await favChip()).replace(/\s/g, '') === '★Favoriten0', 'Favoriten-Chip ganz vorn: ' + await favChip());

@@ -304,6 +304,7 @@
         // Quelle, die es nicht mehr gibt (von der Link-Prüfung gesetzt); nur angezeigt, solange kein neuer Link da ist
         deadSourceUrl: clean(input.sourceUrl) ? '' : clean(input.deadSourceUrl || (existing && existing.deadSourceUrl)),
         favorite: existing ? !!existing.favorite : !!input.favorite,
+        favAmount: existing ? existing.favAmount : input.favAmount, // beim Favorisieren eingestellte Menge (z. B. 2 Personen)
         dupOk: existing ? !!existing.dupOk : !!input.dupOk, // bewusst als Doppel behalten (nicht aussortieren)
         example: existing ? !!existing.example : !!input.example, // Beispielrezept (lässt sich gesammelt entfernen)
         // Automatisch importiert und noch nicht angesehen ("Zu prüfen"); Speichern im Formular gilt als geprüft
@@ -348,11 +349,13 @@
     },
 
     // Favorit an/aus (ändert nichts am Rezept selbst)
-    toggleFavorite(id) {
+    // amount: gerade eingestellte Menge; wird mit dem Favoriten gemerkt
+    toggleFavorite(id, amount) {
       const r = this.recipe(id);
       if (!r) return false;
       const before = data.recipes;
-      data.recipes = before.map(x => (x.id === id ? { ...x, favorite: !x.favorite, updatedAt: new Date().toISOString() } : x));
+      const fav = x => { const on = !x.favorite, y = { ...x, favorite: on, updatedAt: new Date().toISOString() }; if (on && amount > 0) y.favAmount = amount; else delete y.favAmount; return y; };
+      data.recipes = before.map(x => (x.id === id ? fav(x) : x));
       try { save(); } catch (e) { data.recipes = before; throw e; }
       return !r.favorite;
     },
