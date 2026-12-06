@@ -153,6 +153,8 @@
 
   function render() {
     const all = Store.recipes();
+    // Alles geprüft: Filter „Zu prüfen“ beenden und die Filter wieder zuklappen
+    if (state.reviewOnly && !all.some(r => r.review)) { state.reviewOnly = false; setFiltersOpen(false); }
     // Filter, die es nicht mehr gibt (z. B. gelöschte Sammlung), stillschweigend entfernen
     const ids = new Set(Store.collections().map(c => c.id));
     for (const id of [...state.filters.collectionId]) if (!ids.has(id)) state.filters.collectionId.delete(id);

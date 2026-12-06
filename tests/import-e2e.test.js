@@ -329,6 +329,7 @@ const AI_ANSWER = { isRecipe: true, title: 'One-Pot-Nudeln', servings: null, ser
   assert((await p.textContent('#chipReview .n')) === '1', 'Chip „Zu prüfen“ zählt nur noch 1');
   await p.click('.tile:has-text("Bananenbrot")'); await p.click('#btnReviewed'); await p.waitForTimeout(300);
   assert(!(await p.isVisible('dialog[open]')) && await p.isVisible('#toast:has-text("Alles geprüft")'), 'Letztes geprüft: Fenster schließt, „Alles geprüft“');
+  assert(await p.evaluate(() => document.getElementById('filters').hidden && !document.getElementById('chipReview')), 'Alles geprüft: Filter „Zu prüfen“ beendet und Filter zugeklappt');
   // Import rückgängig (neuer Import derselben Pinnwand: jetzt alles doppelt -> Undo-Test über erneuten Import nicht möglich, daher direkt)
   const batch = await p.evaluate(() => Store.recipes().find(r => r.sourceUrl === 'https://www.lecker.example/linsensuppe').importBatch);
   const undone = await p.evaluate(b => Store.deleteBatch(b), batch); const nowN = await p.evaluate(() => Store.recipes().length);
