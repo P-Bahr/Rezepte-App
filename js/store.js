@@ -305,6 +305,7 @@
         deadSourceUrl: clean(input.sourceUrl) ? '' : clean(input.deadSourceUrl || (existing && existing.deadSourceUrl)),
         favorite: existing ? !!existing.favorite : !!input.favorite,
         favAmount: existing ? existing.favAmount : input.favAmount, // beim Favorisieren eingestellte Menge (z. B. 2 Personen)
+        boughtAt: existing ? existing.boughtAt : undefined, // wann Zutaten an Bring! geschickt wurden (Hinweis „Eingekauft für“)
         dupOk: existing ? !!existing.dupOk : !!input.dupOk, // bewusst als Doppel behalten (nicht aussortieren)
         example: existing ? !!existing.example : !!input.example, // Beispielrezept (lässt sich gesammelt entfernen)
         // Automatisch importiert und noch nicht angesehen ("Zu prüfen"); Speichern im Formular gilt als geprüft
@@ -358,6 +359,14 @@
       data.recipes = before.map(x => (x.id === id ? fav(x) : x));
       try { save(); } catch (e) { data.recipes = before; throw e; }
       return !r.favorite;
+    },
+
+    // Zutaten an Bring! geschickt (iso) oder Hinweis entfernt (null)
+    setBought(id, iso) {
+      if (!this.recipe(id)) return;
+      const before = data.recipes;
+      data.recipes = before.map(x => { if (x.id !== id) return x; const n = { ...x, updatedAt: new Date().toISOString() }; if (iso) n.boughtAt = iso; else delete n.boughtAt; return n; });
+      try { save(); } catch (e) { data.recipes = before; throw e; }
     },
 
     // "Passt": Markierung "Zu prüfen" entfernen

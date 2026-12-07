@@ -377,6 +377,15 @@ const OUT = process.argv[2] || '.';
   });
   assert(sent.host === 'api.getbring.com' && sent.src === 'web' && sent.page === '/functions/v1/import' && sent.data.t === 'Testsuppe' && sent.data.i.join('|') === '200 g Kartoffeln|1 EL Olivenöl|½ Bund frischer Thymian|100 ml Sahne', 'Bring!-Link mit Rezeptseite und gewählten Zutaten: ' + JSON.stringify(sent.data));
   await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
+  // Hinweis „Eingekauft für“: erscheint nach dem Schicken, Antippen öffnet, ✕ entfernt, nach 7 Tagen weg
+  const shop = () => p.$eval('#shopBox', e => (e.hidden ? 'versteckt' : e.innerText.replace(/\s+/g, ' ').trim()));
+  assert(/Eingekauft für.*Testsuppe heute/.test(await shop()), 'Eingekauft für zeigt Testsuppe (heute): ' + await shop());
+  await p.click('#shopBox .sb-item'); await p.waitForSelector('dialog h2:has-text("Testsuppe")');
+  await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
+  await p.click('#shopBox .sb-x');
+  assert(await shop() === 'versteckt', 'Nach ✕ ist Eingekauft für weg: ' + await shop());
+  await p.evaluate(id => { Store.setBought(id, new Date(Date.now() - 8 * 864e5).toISOString()); }, bid);
+  assert(await shop() === 'versteckt', 'Nach 8 Tagen ist Eingekauft für weg: ' + await shop());
   await p.evaluate(id => Store.deleteRecipe(id), bid);
   // Blech ohne Kuchen (Granola): kein Umschalter, sondern Anzahl Bleche
   const gid = await p.evaluate(() => Store.saveRecipe({ title: 'Granola', servings: 1, servingsUnit: 'Blech', formSize: '30 × 40 cm', ingredients: ['200 g Haferflocken'], steps: ['Backen.'] }).id);

@@ -167,6 +167,7 @@
 
     renderFilters(scored.map(x => x.r));
     renderGrid(results.map(x => x.r), all.length);
+    renderShopBox(all);
 
     const active = state.query.trim() || state.favOnly || state.reviewOnly || state.onePotOnly || state.ings.length || FACETS.some(f => state.filters[f.key].size);
     $('#count').textContent = results.length === 1 ? '1 Rezept' : results.length + ' Rezepte';
@@ -464,6 +465,28 @@
     return box;
   }
 
+
+  // ---------- Hinweis „Eingekauft für“ (Zutaten an Bring! geschickt, höchstens 7 Tage) ----------
+  const SHOP_DAYS = 7;
+  function shopWhen(iso) {
+    const d = new Date(iso), today = new Date(); today.setHours(0, 0, 0, 0);
+    const day = new Date(d); day.setHours(0, 0, 0, 0);
+    const diff = Math.round((today - day) / 864e5);
+    return diff <= 0 ? 'heute' : diff === 1 ? 'gestern' : d.toLocaleDateString('de-DE', { weekday: 'long' });
+  }
+  function renderShopBox(all) {
+    const box = $('#shopBox');
+    if (!box) return;
+    const limit = Date.now() - SHOP_DAYS * 864e5;
+    const list = all.filter(r => r.boughtAt && Date.parse(r.boughtAt) > limit).sort((a, b) => b.boughtAt.localeCompare(a.boughtAt));
+    box.textContent = '';
+    box.hidden = !list.length;
+    if (!list.length) return;
+    box.append(h('h2', { class: 'sb-head', text: '🛒 Eingekauft für' }), h('div', { class: 'sb-list' }, list.map(r => h('div', { class: 'sb-row' },
+      h('button', { type: 'button', class: 'btn sb-item', onclick: () => openDetail(r.id) },
+        h('span', { class: 'sb-name', text: r.title }), h('span', { class: 'sb-date', text: shopWhen(r.boughtAt) }), h('span', { class: 'chev', 'aria-hidden': 'true', text: '›' })),
+      h('button', { type: 'button', class: 'btn sb-x', 'aria-label': 'Aus „Eingekauft für“ entfernen: ' + r.title, onclick: () => { Store.setBought(r.id, null); render(); } }, '✕')))));
+  }
 
   function renderGrid(list, total) {
     const grid = $('#grid');
@@ -1045,6 +1068,7 @@
         if (!chosen.length) { toast('Bitte mindestens eine Zutat auswählen'); return; }
         const link = bringLink(r.title, chosen);
         window.RecipeBringLast = link; // für Tests
+        try { Store.setBought(r.id, new Date().toISOString()); } catch (e) { /* egal */ }
         window.open(link, '_blank', 'noopener');
         toast('Bring! wird geöffnet …');
         closed();
