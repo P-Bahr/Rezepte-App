@@ -305,6 +305,7 @@
         deadSourceUrl: clean(input.sourceUrl) ? '' : clean(input.deadSourceUrl || (existing && existing.deadSourceUrl)),
         favorite: existing ? !!existing.favorite : !!input.favorite,
         favAmount: existing ? existing.favAmount : input.favAmount, // beim Favorisieren eingestellte Menge (z. B. 2 Personen)
+        onePot: input.onePot !== undefined ? !!input.onePot : (existing ? existing.onePot : undefined), // selbst festgelegt (sonst automatisch erkannt)
         boughtAt: existing ? existing.boughtAt : undefined, // wann Zutaten an Bring! geschickt wurden (Hinweis „Eingekauft für“)
         dupOk: existing ? !!existing.dupOk : !!input.dupOk, // bewusst als Doppel behalten (nicht aussortieren)
         example: existing ? !!existing.example : !!input.example, // Beispielrezept (lässt sich gesammelt entfernen)

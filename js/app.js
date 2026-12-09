@@ -1680,6 +1680,10 @@
     body.dataset.id = id || '';
 
     const err = h('div', { class: 'form-error', role: 'alert', hidden: true });
+    // One Pot: selbst an- oder abhaken (sonst erkennt die App es an Wörtern wie „Eintopf“)
+    const onePotStart = window.RecipeCollections.isOnePot(v);
+    const onePotCb = h('input', { type: 'checkbox', id: 'fOnePot', checked: onePotStart });
+    const onePotRow = h('label', { class: 'bring-row onepot-row', for: 'fOnePot' }, onePotCb, h('span', { text: 'One Pot (alles in einem Topf, einer Pfanne oder auf einem Blech)' }));
 
     // Einheit: genau fünf Möglichkeiten (plus eine eventuell ältere, eigene Angabe)
     const F = window.RecipeForms;
@@ -1749,6 +1753,7 @@
         suggestField('Hauptzutat', 'fMain', v.mainIngredient, 'z. B. Hähnchen', 'mainIngredient', []),
         suggestField('Zubereitung', 'fMethod', v.method, 'z. B. Backen', 'method', METHODS)),
       autoColInfo,
+      onePotRow,
       h('div', { class: 'row3' },
         field('Rezept ist für', inp('fServings', v.servings ? window.RecipeScale.formatCount(v.servings) : '', { inputmode: 'decimal', placeholder: 'z. B. 4' })),
         field('Einheit', unitSel),
@@ -1842,6 +1847,7 @@
           servings: val('fServings'), servingsUnit: unitSel.value, formSize,
           ingredients: ingRows.lines(), steps: lines('fSteps'), notes: val('fNotes'),
           imageId, imageUrl: val('fImage'), sourceUrl: val('fSource'), dupOk: allowDuplicate, review: false,
+          onePot: typeof v.onePot === 'boolean' || onePotCb.checked !== onePotStart ? onePotCb.checked : undefined,
           // Neu importiert: Original und Vorschlag der App mitspeichern (Grundlage fürs Lernen aus Korrekturen)
           importSource: !id && draft && draft.importSource ? draft.importSource : undefined,
           importDraft: !id && draft && draft.importSource ? draft : undefined
