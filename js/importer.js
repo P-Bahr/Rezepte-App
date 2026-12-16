@@ -214,13 +214,14 @@
   // Zubereitung: Wörter in den Schritten zählen; was am Ende passiert (letzte Schritte) zählt dreifach,
   // denn "Soße köcheln, dann im Ofen backen" ist ein Ofengericht
   const METHOD_WORDS = {
-    Backen: /(\bbacken|\bbackofen|im ofen|in den ofen|\bofen\b|überbacken|\d\s*°\s*c|\d\s*grad\b|\bumluft|ober-\/unterhitze|waffeleisen|muffinform|backform|springform|auflaufform|backblech|\bblech\b)/g,
+    Backen: /(\bbacken|\bbackofen|im ofen|in den ofen|\bofen\b|überbacken|\d\s*°\s*c|\d\s*grad\b|\bumluft|ober-\/unterhitze|muffinform|backform|springform|auflaufform|backblech|\bblech\b)/g,
     Braten: /(\banbraten|\bbraten\b|braten\.|gebraten|\bbrät|\bpfanne|\bwok\b|ausbacken|ausgebacken|butterschmalz|\brösten\b|anrösten|stocken lassen)/g,
     Kochen: /(\bkoch(en|t)\b|kochen\.|kochend|\bköcheln|\baufkochen|\bsieden|\btopf\b|salzwasser|aufbrühen|\bbrühen\b|ziehen lassen|wasserbad|\bdünsten|andünsten|einkochen|\bgaren\b|blanchieren)/g,
     Schmoren: /\bschmor/g,
     Grillen: /\bgrill/g,
     Frittieren: /frittier|im heißen fett|in heißem fett/g,
-    'Heißluftfritteuse': /heißluftfritteuse|airfryer|air fryer/g
+    'Heißluftfritteuse': /heißluftfritteuse|airfryer|air fryer/g,
+    Waffeleisen: /waffeleisen|waffelautomat|waffelmaker/g
   };
   // Typische Gerichte als zusätzlicher Hinweis (zählt wie mehrere Wörter)
   const DISH_METHOD = [
@@ -240,7 +241,7 @@
       const n = (all.match(METHOD_WORDS[k]) || []).length, m = (late.match(METHOD_WORDS[k]) || []).length;
       score[k] = n + 2 * m;
     }
-    score.Schmoren *= 2; score.Grillen *= 2; score.Frittieren *= 2; score['Heißluftfritteuse'] *= 3;
+    score.Schmoren *= 2; score.Grillen *= 2; score.Frittieren *= 2; score['Heißluftfritteuse'] *= 3; score.Waffeleisen *= 4;
     for (const [k, re] of DISH_METHOD) if (re.test(title || '')) score[k] += 4;
     // Grillen nur, wenn wirklich gegrillt wird (nicht "Grillpfanne" o. Ä. in Nebensätzen)
     let best = 'Kalt zubereitet', max = 0;

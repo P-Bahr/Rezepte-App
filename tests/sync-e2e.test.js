@@ -117,7 +117,7 @@ const titles = p => p.$$eval('.tile-title', e => e.map(x => x.textContent));
   // Warten, bis die Rezepte wirklich hochgeladen sind (die Anzeige "Abgeglichen" kann noch vom ersten Abgleich stammen)
   for (let i = 0; i < 100 && server.rows.recipes.size < 25; i++) await A.waitForTimeout(100);
   await synced(A);
-  assert(server.rows.recipes.size === 25 && server.rows.collections.size === 5, 'Gerät A: 25 Rezepte und die 5 festen Sammlungen hochgeladen');
+  assert(server.rows.recipes.size === 25 && server.rows.collections.size === 6, 'Gerät A: 25 Rezepte und die 6 festen Sammlungen hochgeladen');
   assert((await A.textContent('#syncStatus')).startsWith('Abgeglichen'), 'Status zeigt „Abgeglichen“');
 
   // Gerät B
@@ -252,7 +252,7 @@ const titles = p => p.$$eval('.tile-title', e => e.map(x => x.textContent));
   assert(await where(C) === 'Kürbissuppe:col-topf, Rührkuchen:col-ofen' && await where(Dd) === await where(C), 'Alte Rezepte auf beiden Geräten gleich einsortiert (' + await where(Dd) + ')');
   assert(!(await C.isVisible('.conflict')) && !(await Dd.isVisible('.conflict')), 'Kein Konflikt-Fenster durch das Umsortieren');
   const live = [...server.rows.collections.values()].filter(r => r.user_id === 'user-alt' && !r.deleted).map(r => r.data.name).sort().join(',');
-  assert(live === 'Grill,Kalt,Ofen,Pfanne,Topf', 'Online: alte Sammlungen gelöscht, feste angelegt (' + live + ')');
+  assert(live === 'Grill,Kalt,Ofen,Pfanne,Topf,Waffeleisen', 'Online: alte Sammlungen gelöscht, feste angelegt (' + live + ')');
   const kuchen = server.rows.recipes.get('user-alt|r-kuchen').data;
   assert(kuchen.mainIngredient === 'Äpfel' && await C.evaluate(() => Store.recipe('r-kuchen').mainIngredient) === 'Äpfel' && await Dd.evaluate(() => Store.recipe('r-kuchen').mainIngredient) === 'Äpfel', 'Unsinnige Hauptzutat „Minuten“ online und auf beiden Geräten repariert (' + kuchen.mainIngredient + ')');
   assert(C.errs.length === 0 && Dd.errs.length === 0, 'Keine Skriptfehler beim Umsortieren ' + C.errs.concat(Dd.errs).join('; '));

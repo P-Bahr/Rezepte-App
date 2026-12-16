@@ -234,6 +234,17 @@
       changed = true;
       return { ...r, servingsUnit: 'Stück', updatedAt: now };
     });
+    // Einmalig: Waffeln aus dem Waffeleisen bekommen die eigene Zubereitung „Waffeleisen“
+    let waffelDone = false;
+    try { waffelDone = localStorage.getItem('rezepte.waffeleisen') === '1'; } catch (e) { waffelDone = true; }
+    if (!waffelDone) {
+      data.recipes = data.recipes.map(r => {
+        if (r.method !== 'Backen' || !/waffeleisen|waffelautomat/i.test([r.title || ''].concat(r.steps || []).join(' '))) return r;
+        changed = true;
+        return { ...r, method: 'Waffeleisen', updatedAt: now };
+      });
+      try { localStorage.setItem('rezepte.waffeleisen', '1'); } catch (e) { /* egal */ }
+    }
     // "One Pot"-Gerichte gehören in den Topf, nicht in die Pfanne (frühere Importe)
     data.recipes = data.recipes.map(r => {
       if (!/\bone[- ]?pot\b/i.test(r.title || '') || r.method !== 'Braten') return r;

@@ -7,7 +7,7 @@
   const $ = sel => document.querySelector(sel);
 
   const COURSES = ['Frühstück', 'Vorspeise', 'Suppe', 'Salat', 'Hauptgericht', 'Beilage', 'Dessert', 'Gebäck', 'Snack', 'Getränk', 'Sauce & Dip'];
-  const METHODS = ['Backen', 'Braten', 'Kochen', 'Grillen', 'Dünsten', 'Schmoren', 'Frittieren', 'Heißluftfritteuse', 'Kalt zubereitet'];
+  const METHODS = ['Backen', 'Braten', 'Kochen', 'Grillen', 'Dünsten', 'Schmoren', 'Frittieren', 'Heißluftfritteuse', 'Waffeleisen', 'Kalt zubereitet'];
   const FACETS = [
     { key: 'collectionId', label: 'Sammlung' },
     { key: 'course', label: 'Rezeptart', order: COURSES },

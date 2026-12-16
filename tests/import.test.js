@@ -231,6 +231,7 @@ const ok = (c, m) => { if (!c) { fail++; console.log('FEHLER', m); } else consol
   // Packungsgröße beim Speichern in Klammern hinter die Packung
   global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   require('../js/collections.js'); require('../js/store.js');
+  ok(window.RecipeCollections.forRecipe({ method: 'Waffeleisen', steps: [] }).name === 'Waffeleisen', 'Zubereitung Waffeleisen -> Sammlung Waffeleisen');
   for (const [a, b] of [['1 Flasche gut gekühlter Sekt (= 750 ml)', '1 Flasche (750 ml) gut gekühlter Sekt'], ['1 Dose 400 g Tomaten', '1 Dose (400 g) Tomaten'], ['2 Dosen Kokosmilch (à 400 ml)', '2 Dosen (je 400 ml) Kokosmilch'], ['1 Bund Petersilie (ca. 30 g)', '1 Bund (ca. 30 g) Petersilie'], ['250 g dicke Bohnen (Dose)', '250 g dicke Bohnen (Dose)']]) {
     const got = window.Store.saveRecipe({ title: 'T', ingredients: [a], steps: ['x'] }).ingredients[0];
     ok(got === b, 'Packungsgröße: „' + a + '“ -> „' + got + '“');
@@ -263,11 +264,12 @@ const ok = (c, m) => { if (!c) { fail++; console.log('FEHLER', m); } else consol
   ok(d.steps.length === 4 && /backen/.test(d.steps[3]) && !d.steps.some(x => /Apfel|ÜBER UNS|Posts/i.test(x)), 'Werbung und Seitenende nicht in den Schritten: ' + JSON.stringify(d.steps));
   ok(d.course === 'Gebäck' && d.method === 'Backen' && !d.notes, 'Gebäck, Backen, keine Notizen wie „Skip to content“');
 
-  // Dinkelwaffeln: Hauptzutat aus dem Namen (auch Grundzutat wie Dinkelmehl), nie eine Gewürzmenge; Waffeleisen = Backen
+  // Dinkelwaffeln: Hauptzutat aus dem Namen (auch Grundzutat wie Dinkelmehl), nie eine Gewürzmenge; Waffeleisen = eigene Zubereitung
   const waffelIng = ['125 g Dinkelmehl', '½ TL Backpulver', '1 Ei', '175 ml fettarme Milch', '¼ TL Vanilleextrakt', '30 ml Kokosöl', '½ TL Orangen- oder Zitronenschale'];
   ok(I.guessMain(waffelIng, 'Gesunde Dinkelwaffeln') === 'Dinkelmehl', 'Dinkelwaffeln -> Hauptzutat Dinkelmehl (' + I.guessMain(waffelIng, 'Gesunde Dinkelwaffeln') + ')');
   ok(I.guessMain(['1 TL Zimt', '½ TL Zitronenschale'], 'Gewürzmischung') === '', 'Nur Gewürzmengen -> keine Hauptzutat');
-  ok(I.guessMethod(['Teig ins heiße Waffeleisen geben.'], 'Waffeln') === 'Backen', 'Waffeleisen = Backen');
+  ok(I.guessMethod(['Teig ins heiße Waffeleisen geben.'], 'Waffeln') === 'Waffeleisen', 'Waffeleisen = eigene Zubereitung');
+  ok(I.guessMethod(['Den Ofen auf 180 °C vorheizen.', 'Teig im Waffeleisen ausbacken.'], 'Pizzawaffeln') === 'Waffeleisen', 'Pizzawaffeln mit Ofen-Hinweis = Waffeleisen');
 
   ok(I.guessCourse('Nudelsalat mit Frischkäse', [], []) === 'Salat', '„Nudelsalat“ ist ein Salat');
   d = I.fromText('Nudelsalat\nZutaten:\n250 g Nudeln\n1 Gurke\nZubereitung:\nNudeln kochen und abkühlen lassen.');

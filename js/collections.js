@@ -1,5 +1,5 @@
 /* Feste Sammlungen, automatisch aus der Zubereitung:
-   Ofen, Pfanne, Topf, Grill, Kalt. Feste Kennungen, damit alle Geräte beim
+   Ofen, Pfanne, Topf, Grill, Kalt, Waffeleisen. Feste Kennungen, damit alle Geräte beim
    Einsortieren genau dasselbe Ergebnis haben (keine Abgleich-Konflikte). */
 (function () {
   'use strict';
@@ -9,10 +9,11 @@
     { id: 'col-pfanne', name: 'Pfanne', re: /brat|pfanne|frittier|wok/i },
     { id: 'col-topf', name: 'Topf', re: /koch|schmor|dünst|dämpf|sied|topf|pochier|blanchier|slow\s?cooker|einkoch/i },
     { id: 'col-grill', name: 'Grill', re: /grill/i },
+    { id: 'col-waffel', name: 'Waffeleisen', re: /waffel/i },
     { id: 'col-kalt', name: 'Kalt', re: /kalt|roh|ohne\s+(kochen|backen|herd|ofen)|no\s?bake/i }
   ];
   // Reihenfolge der Prüfung: "Kalt" und "Grill" zuerst (sonst passt z. B. "ohne Backen" zu "Ofen")
-  const CHECK = ['col-kalt', 'col-grill', 'col-ofen', 'col-pfanne', 'col-topf'].map(id => AUTO.find(a => a.id === id));
+  const CHECK = ['col-waffel', 'col-kalt', 'col-grill', 'col-ofen', 'col-pfanne', 'col-topf'].map(id => AUTO.find(a => a.id === id));
 
   function fromMethod(method) {
     const m = String(method || '').trim();
