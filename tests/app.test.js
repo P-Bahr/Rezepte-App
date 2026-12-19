@@ -398,6 +398,12 @@ const OUT = process.argv[2] || '.';
   assert(!(await p.evaluate(id => RecipeCollections.isOnePot(Store.recipe(id)), bid)), 'One Pot selbst abgehakt gilt');
   await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
   await p.evaluate(id => Store.deleteRecipe(id), bid);
+  // 1 Portion (Schale/Bowl) bleibt bei 1, wird nicht auf 4 hochgerechnet
+  const oid = await p.evaluate(() => Store.saveRecipe({ title: 'Bowl-Test', servings: 1, servingsUnit: 'Personen', ingredients: ['150 g Skyr'], steps: ['Backen.'] }).id);
+  await p.evaluate(id => { location.hash = 'rezept-' + id; }, oid); await p.waitForSelector('dialog h2:has-text("Bowl-Test")');
+  assert(/^1 /.test(await p.textContent('.stepper-value')) && (await ing())[0].startsWith('150 g Skyr'), '1 Portion bleibt 1: ' + await p.textContent('.stepper-value') + ' / ' + (await ing()).join('|'));
+  await p.click('dialog .icon-btn[aria-label=Schließen]'); await p.waitForTimeout(200);
+  await p.evaluate(id => Store.deleteRecipe(id), oid);
   // Blech ohne Kuchen (Granola): kein Umschalter, sondern Anzahl Bleche
   const gid = await p.evaluate(() => Store.saveRecipe({ title: 'Granola', servings: 1, servingsUnit: 'Blech', formSize: '30 × 40 cm', ingredients: ['200 g Haferflocken'], steps: ['Backen.'] }).id);
   await p.evaluate(id => { location.hash = 'rezept-' + id; }, gid); await p.waitForSelector('dialog h2:has-text("Granola")');

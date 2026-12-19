@@ -1057,7 +1057,7 @@
       // "ZUTATEN für etwa 16 Plätzchen" -> Überschrift (mit Mengenangabe)
       else if (/^(zutaten|ingredients?)\b/i.test(l)) {
         mode = 'ing';
-        const y = l.match(/(\d{1,3})\s*(portionen|portion|personen|person|pers\.?|stück|stk\.?|plätzchen|muffins|gläser|bleche?|servings?)/i);
+        const y = l.match(/(\d{1,3})\s*(portionen|portion|personen|person|pers\.?|stück|stk\.?|plätzchen|muffins|gläser|bleche?|servings?|bowls?|schalen?|schüsseln?|springformen?|kastenformen?|backformen?|auflaufformen?)/i);
         if (y && !servingsFound) servingsFound = { n: parseInt(y[1], 10), unit: y[2] };
         continue;
       }
@@ -1143,7 +1143,7 @@
     const sv = String(text).match(/(?:für|for)\s+(\d{1,2})\s*(personen|portionen|pers\.?|servings?|people)/i);
     if (servingsFound) {
       d.servings = servingsFound.n;
-      d.servingsUnit = /stück|stk|plätzchen|muffins/i.test(servingsFound.unit) ? 'Stück' : /gläser/i.test(servingsFound.unit) ? 'Gläser' : /blech/i.test(servingsFound.unit) ? 'Blech' : 'Personen';
+      d.servingsUnit = /stück|stk|plätzchen|muffins/i.test(servingsFound.unit) ? 'Stück' : /gläser/i.test(servingsFound.unit) ? 'Gläser' : /blech/i.test(servingsFound.unit) ? 'Blech' : /springform/i.test(servingsFound.unit) ? 'Springform' : /kastenform/i.test(servingsFound.unit) ? 'Kastenform' : 'Personen';
     } else if (sv) d.servings = parseInt(sv[1], 10);
     else d.servingsGuessed = true;
     // Mehrere Bleche angegeben: Menge in Blechen (die Ansicht zeigt dann 1 Blech)

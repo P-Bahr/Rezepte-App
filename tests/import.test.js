@@ -232,6 +232,14 @@ const ok = (c, m) => { if (!c) { fail++; console.log('FEHLER', m); } else consol
   global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   require('../js/collections.js'); require('../js/store.js');
   ok(window.RecipeCollections.forRecipe({ method: 'Waffeleisen', steps: [] }).name === 'Waffeleisen', 'Zubereitung Waffeleisen -> Sammlung Waffeleisen');
+  { // „Zutaten (1 Bowl, Auflaufform 15 × 10 cm)“ -> 1 Portion, nicht geraten
+    const b = I.fromText(require('fs').readFileSync(__dirname + '/fixtures/bowl-1-portion.txt', 'utf8'), {}); const bd = b.draft || b;
+    ok(bd.servings === 1 && bd.servingsUnit === 'Personen' && !bd.servingsGuessed, '1 Bowl = 1 Portion: ' + bd.servings + ' ' + bd.servingsUnit);
+  }
+  { // Suche mit Tippfehlern: „Dounut“, „Donnut“, „Doughnut“, „Donust“ finden „Mini Schoko Donuts“
+    const S = window.RecipeSearch, ix = [S.index({ title: 'Mini Schoko Donuts' }), S.index({ title: 'Nudelauflauf' })];
+    for (const q of ['dounut', 'donnut', 'doughnut', 'donust', 'donut']) ok(S.search(ix, q)[0] > 0 && !S.search(ix, q)[1], 'Suche „' + q + '“ findet Donuts');
+  }
   for (const [a, b] of [['1 Flasche gut gekühlter Sekt (= 750 ml)', '1 Flasche (750 ml) gut gekühlter Sekt'], ['1 Dose 400 g Tomaten', '1 Dose (400 g) Tomaten'], ['2 Dosen Kokosmilch (à 400 ml)', '2 Dosen (je 400 ml) Kokosmilch'], ['1 Bund Petersilie (ca. 30 g)', '1 Bund (ca. 30 g) Petersilie'], ['250 g dicke Bohnen (Dose)', '250 g dicke Bohnen (Dose)']]) {
     const got = window.Store.saveRecipe({ title: 'T', ingredients: [a], steps: ['x'] }).ingredients[0];
     ok(got === b, 'Packungsgröße: „' + a + '“ -> „' + got + '“');

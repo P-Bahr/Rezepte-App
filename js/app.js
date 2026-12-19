@@ -977,8 +977,8 @@
         blechInfo.textContent = 'Blech ' + F.formatSize('Blech', blech);
       };
     } else if (base) {
-      // Personen starten immer bei 4, Blech-Rezepte bei 1 Blech, Stück/Kastenform bei ihrer eigenen Menge
-      let target = r.favorite && r.favAmount > 0 ? r.favAmount : unit === 'Personen' ? 4 : unit === 'Blech' ? 1 : base;
+      // Personen starten bei 4 (nur 1 Portion – Schale, Bowl, kleine Form – bleibt 1), Blech-Rezepte bei 1 Blech, Stück/Kastenform bei ihrer eigenen Menge
+      let target = r.favorite && r.favAmount > 0 ? r.favAmount : unit === 'Personen' ? (base === 1 ? 1 : 4) : unit === 'Blech' ? 1 : base;
       const count = stepper('Menge', () => { target = Math.max(1, Math.ceil(target - 1e-9) - 1); update(); },
         () => { target = Math.floor(target + 1e-9) + 1; update(); });
       controls.append(count.el);

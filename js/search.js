@@ -18,10 +18,10 @@
     return n ? n.split(' ') : [];
   }
 
-  // Abstand zweier Wörter (Anzahl Tippfehler), bricht früh ab, wenn > max.
+  // Abstand zweier Wörter (Anzahl Tippfehler; vertauschte Nachbarbuchstaben zählen als einer), bricht früh ab, wenn > max.
   function editDistance(a, b, max) {
     if (Math.abs(a.length - b.length) > max) return max + 1;
-    let prev = new Array(b.length + 1);
+    let prev2 = null, prev = new Array(b.length + 1);
     for (let j = 0; j <= b.length; j++) prev[j] = j;
     for (let i = 1; i <= a.length; i++) {
       const cur = [i];
@@ -29,13 +29,17 @@
       for (let j = 1; j <= b.length; j++) {
         const cost = a[i - 1] === b[j - 1] ? 0 : 1;
         cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+        if (prev2 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], prev2[j - 2] + 1);
         if (cur[j] < rowMin) rowMin = cur[j];
       }
       if (rowMin > max) return max + 1;
-      prev = cur;
+      prev2 = prev; prev = cur;
     }
     return prev[b.length];
   }
+
+  // Für die Tippfehler-Suche: wie man es hört („Doughnut“ = „Donut“, „Donnut“ = „Donut“)
+  const sound = w => w.replace(/gh/g, '').replace(/ph/g, 'f').replace(/th/g, 't').replace(/ck/g, 'k').replace(/(.)\1+/g, '$1');
 
   function allowedTypos(token) {
     if (token.length >= 8) return 2;
@@ -53,11 +57,10 @@
       if (w.startsWith(token)) best = Math.max(best, 0.9);
       else if (token.length >= 3 && w.includes(token)) best = Math.max(best, 0.7);
       else if (typos > 0 && w[0] === token[0]) {
-        // Tippfehler im ganzen Wort oder im Wortanfang gleicher Länge
-        const d = Math.min(
-          editDistance(token, w, typos),
-          w.length > token.length ? editDistance(token, w.slice(0, token.length), typos) : typos + 1
-        );
+        // Tippfehler im ganzen Wort oder im Wortanfang (etwa gleich lang wie das Suchwort)
+        const a = sound(token), b = sound(w);
+        let d = editDistance(a, b, typos);
+        for (let n = a.length - 1; n <= a.length + 1 && d > typos; n++) if (n > 0 && n < b.length) d = Math.min(d, editDistance(a, b.slice(0, n), typos));
         if (d <= typos) best = Math.max(best, 0.5);
       }
     }
