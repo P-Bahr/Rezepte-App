@@ -406,6 +406,8 @@
   function tidyLine(l) {
     return String(l)
       .replace(/(\d)\s*(?:esslöffel|eßlöffel|tablespoons?|tbsps?\.?)(?=\s|$)/gi, '$1 EL').replace(/^(?:esslöffel|eßlöffel)\s/i, 'EL ')
+      .replace(/(\d)\s*(?:gramm|grams?)(?=\s|$)/gi, '$1 g').replace(/(\d)\s*(?:milliliter|millilitres?)(?=\s|$)/gi, '$1 ml')
+      .replace(/(\d)\s*kilogramm(?=\s|$)/gi, '$1 kg').replace(/(\d)\s*(?:pinch|pinches)(?=\s|$)/gi, '$1 Prise')
       .replace(/(\d)\s*(?:teelöffel|teaspoons?|tsps?\.?)(?=\s|$)/gi, '$1 TL').replace(/(\d)\s*TI(?=\s+\p{Lu})/gu, '$1 TL').replace(/^teelöffel\s/i, 'TL ')
       .replace(/\b(\p{L}{3,})\s+\1\b/giu, '$1') // "Zucker Zucker"
       .replace(/allzweckmehl|all-purpose flour/gi, 'Mehl (Type 405)')
@@ -643,6 +645,8 @@
     if (piecesUnit(d)) d.servingsUnit = 'Stück';
     // Name war nur ein Spruch: aus dem Inhalt benennen und zum Prüfen markieren
     if (claimTitle) { d.title = titleFromContent(d); d.titleReplaced = true; }
+    // Gar kein Name im Text (z. B. nur Zutaten und Schritte aus einem Chat): aus dem Inhalt benennen, „Zu prüfen“
+    else if (!d.title || d.title === 'Importiertes Rezept') { d.title = titleFromContent(d); d.titleMissing = true; }
     // Salat mit nur gekochten/gebratenen Zutaten: wird kalt gegessen -> Sammlung "Kalt"
     if (d.course === 'Salat' && (d.method === 'Kochen' || d.method === 'Braten')) d.method = 'Kalt zubereitet';
     // Suppe wird gekocht, auch wenn vorher etwas angebraten wird
@@ -781,7 +785,7 @@
 
   // ---------- Freier Text (TikTok-Beschreibung, Text aus Bildschirmfotos) ----------
   const HEAD_ING = /^(zutaten|ingredients?|du brauchst|ihr braucht|für den teig|für die füllung|einkaufsliste)\b[:\s]*$/i;
-  const HEAD_STEP = /^(zubereitung|anleitung|so geht'?s|so wird'?s gemacht|instructions?|steps?|method|schritte)\b[:\s]*$/i;
+  const HEAD_STEP = /^(zubereitungsschritte|arbeitsschritte|zubereitung|anleitung|so geht'?s|so wird'?s gemacht|instructions?|steps?|method|schritte)\b[:\s]*$/i;
   const EMOJI = EMOJI_RE;
   // Emoji (auch mehrere) direkt vor einer Zahl oder einem großgeschriebenen Wort = Aufzählungszeichen
   const EMOJI_BULLET = new RegExp('[ \\t]*(?:' + SYM_SRC + ')(?:[ \\t]*(?:' + SYM_SRC + '))*[ \\t]*(?=[\\p{Lu}\\d½¼¾⅓])', 'gu');
@@ -1038,6 +1042,8 @@
       // Sie bleibt als eigene Zeile erhalten (z. B. „Für die Streusel:“), damit man weiß, was wohin gehört
       if ((/^(für|fur|fuer|for|zum|zur)\s+(?:den|die|das|the)?\s*[\p{L} -]{2,30}:$/iu.test(l) || (mode === 'ing' && /^(für|fur|fuer|zum|zur)\s+(?:den|die|das)\s+[\p{L}-]+(?:\s+[\p{L}-]+)?$/iu.test(l))) && (mode === 'ing' || ingredients.length)) { mode = 'ing'; ingredients.push(headingLine(l)); continue; }
       if (/^(topping|toppings|deko|dekoration|garnitur|teig|boden|füllung|creme|soße|sauce|dressing|glasur|streusel|marinade|für das topping|für die soße|für den teig)\s*:?$/i.test(l) && (mode === 'ing' || ingredients.length)) { mode = 'ing'; ingredients.push(headingLine(l)); continue; }
+      // „Hinweise“, „Tipps“ als Überschrift ohne Doppelpunkt -> Begleittext (Notizen)
+      if (/^(hinweise?|tipps?|notizen|anmerkungen?|gut zu wissen)$/i.test(l) && (ingredients.length || st.length)) { mode = 'other'; continue; }
       // Nummerierter Schritt nach einem Einschub -> wieder Zubereitung
       if (mode === 'other' && st.length && /^\d{1,2}[.)]\s/.test(l)) mode = 'step';
       const inlineHead = l.match(/^(zutaten|ingredients?|zubereitung|anleitung|so geht'?s)\s*:\s*(.+)$/i);
@@ -1086,8 +1092,10 @@
       const prevIng = ingredients[ingredients.length - 1];
       const prevStep = st[st.length - 1];
 
-      // Fortsetzung einer umbrochenen Zeile
-      if (mode === 'step' && prevStep && !numbered && !/[.!?:]$/.test(prevStep)) { st[st.length - 1] = prevStep + ' ' + l; continue; }
+      // Zeitangabe als eigene Zeile unter einem Schritt („5min“): steckt schon im Text
+      if (mode === 'step' && /^\d+\s*(?:min\.?|minuten|std\.?|stunden?)$/i.test(l)) continue;
+      // Fortsetzung einer umbrochenen Zeile; kurzer Schritt-Titel („Speck anbraten“) bekommt einen Doppelpunkt
+      if (mode === 'step' && prevStep && !numbered && !/[.!?:]$/.test(prevStep)) { st[st.length - 1] = prevStep + (prevStep.split(' ').length <= 4 && /^[\p{L} -]+$/u.test(prevStep) && /^[\p{Lu}\d]/u.test(l) ? ': ' : ' ') + l; continue; }
       if (hint.ocr && mode === 'ing' && prevIng && !p.amount && !hasVerb && !/^(etwas|eine?\s|prise|salz|pfeffer|nach belieben|n\.\s?b\.)/i.test(l) &&
           (/[,(/-]$/.test(prevIng) || /\b(ohne|mit|und|oder|in|aus|für|à|ca\.?|etwa)$/i.test(prevIng) || /^\p{Ll}/u.test(l))) {
         ingredients[ingredients.length - 1] = prevIng + ' ' + l; continue;
@@ -1095,7 +1103,9 @@
 
       // Kochverb ohne Mengenangabe -> Zubereitung beginnt (auch ohne Überschrift)
       if (mode === 'other') { other.push(l); continue; }
-      if (numbered || (hasVerb && (mode === 'ing' || ingredients.length))) {
+      // Ganzer Satz nach der Zutatenliste (auch ohne bekanntes Kochverb, z. B. „Speck … auslassen.“) -> Schritt
+      const sentence = /[.!]$/.test(l) && l.split(' ').length >= 6 && !/^(?:\d|[½¼¾⅓⅔])/.test(l);
+      if (numbered || ((hasVerb || (sentence && ingredients.length >= 2)) && (mode === 'ing' || ingredients.length))) {
         mode = 'step';
         st.push(l.replace(/^\d{1,2}[.)]\s*/, ''));
         continue;

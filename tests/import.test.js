@@ -236,6 +236,19 @@ const ok = (c, m) => { if (!c) { fail++; console.log('FEHLER', m); } else consol
     const b = I.fromText(require('fs').readFileSync(__dirname + '/fixtures/bowl-1-portion.txt', 'utf8'), {}); const bd = b.draft || b;
     ok(bd.servings === 1 && bd.servingsUnit === 'Personen' && !bd.servingsGuessed, '1 Bowl = 1 Portion: ' + bd.servings + ' ' + bd.servingsUnit);
   }
+  { // Nur Zutaten und Schritte, kein Name (aus einem Chat geteilt): alle Schritte erkannt, Name aus dem Inhalt, „Zu prüfen“
+    const c = I.fromText(require('fs').readFileSync(__dirname + '/fixtures/ohne-name-chat.txt', 'utf8'), {});
+    ok(c.title && c.title !== 'Importiertes Rezept' && c.titleMissing && c.ingredients.length === 13 && c.steps.length >= 6 && c.steps[0].startsWith('Speckwürfel ohne Öl') && !c.notes,
+      'Ohne Namen: ' + c.title + ' | ' + c.ingredients.length + ' Zutaten | ' + c.steps.length + ' Schritte | Notiz: ' + c.notes);
+    const a = I.fromAi({ isRecipe: true, title: null, ingredients: ['60 g Speck', '1 Eigelb'], steps: ['Speck auslassen.'] }, 'x', {});
+    ok(a && a.title !== 'Importiertes Rezept' && a.titleMissing, 'KI ohne Namen: Name aus dem Inhalt (' + (a && a.title) + ')');
+  }
+  { // Rezept aus einem Claude-Chat: „Zubereitungsschritte“, Schritt-Titel mit Zeit („5min“), „Hinweise“, Gramm/Milliliter/pinch
+    const c = I.fromText(require('fs').readFileSync(__dirname + '/fixtures/chat-rezept.txt', 'utf8'), {});
+    ok(c.title.startsWith('Carbonara-Sauce') && c.servings === 2 && c.ingredients.length === 13 && c.ingredients[0] === '60 g Speckwürfel (geräuchert)' && c.ingredients[9] === '1 Prise Muskatnuss, gerieben'
+      && c.steps[0].startsWith('Speck anbraten: 60 Gramm') && !c.steps.some(x => /hinweis|5min|Reste kommen/i.test(x)) && /Reste kommen/.test(c.notes),
+      'Chat-Rezept: ' + JSON.stringify([c.title, c.ingredients.length, c.steps[0], c.steps.length, c.notes.slice(0, 40)]));
+  }
   { // Suche mit Tippfehlern: „Dounut“, „Donnut“, „Doughnut“, „Donust“ finden „Mini Schoko Donuts“
     const S = window.RecipeSearch, ix = [S.index({ title: 'Mini Schoko Donuts' }), S.index({ title: 'Nudelauflauf' })];
     for (const q of ['dounut', 'donnut', 'doughnut', 'donust', 'donut']) ok(S.search(ix, q)[0] > 0 && !S.search(ix, q)[1], 'Suche „' + q + '“ findet Donuts');
